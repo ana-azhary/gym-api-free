@@ -1,1391 +1,713 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>WordQuest 180 — เกมฝึกคำศัพท์อังกฤษ</title>
-<style>
-  :root{
-    --bg:#0b1020; --txt:#e8ecff; --muted:#94a0c8;
-    --line:rgba(255,255,255,.12);
-    --accent:#6c8cff; --accent2:#22d3a6;
-    --danger:#ff6b81; --warn:#ffc857;
-    --special:#f0a500;
-  }
-  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-  body{
-    font-family:"Noto Sans Thai","Segoe UI",system-ui,-apple-system,sans-serif;
-    background:var(--bg); color:var(--txt); min-height:100vh;
-    display:flex; justify-content:center; padding:16px;
-  }
-  body::before{
-    content:""; position:fixed; inset:0; z-index:-1;
-    background:
-      radial-gradient(700px 500px at 15% 0%, rgba(108,140,255,.22), transparent 60%),
-      radial-gradient(600px 500px at 90% 20%, rgba(34,211,166,.16), transparent 60%),
-      radial-gradient(600px 500px at 50% 110%, rgba(255,107,129,.12), transparent 60%);
-  }
-  .app{width:100%;max-width:760px;display:flex;flex-direction:column;gap:14px}
-  header{display:flex;align-items:center;justify-content:space-between;gap:10px}
-  .brand{font-weight:800;font-size:1.05rem;letter-spacing:.5px}
-  .header-right{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
-  .stats{display:flex;gap:8px;font-size:.8rem;flex-wrap:wrap}
-  .chip{
-    background:rgba(255,255,255,.06);border:1px solid var(--line);
-    padding:5px 10px;border-radius:999px;white-space:nowrap
-  }
-  .chip b{color:var(--accent2)}
-  .sound-toggle{
-    background:rgba(255,255,255,.08);border:1px solid var(--line);
-    border-radius:999px;padding:6px 14px;font-size:1rem;cursor:pointer;
-    font-family:inherit;color:var(--txt);transition:.15s;line-height:1
-  }
-  .sound-toggle:hover{background:rgba(108,140,255,.25)}
-  .sound-toggle.off{
-    background:rgba(255,107,129,.15);border-color:rgba(255,107,129,.4)
-  }
-  main{flex:1}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ฟอร์มประวัติส่วนตัว - Supabase (Debug Edition)</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            max-width: 780px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+            color: #1f2937;
+            background: #f9fafb;
+        }
+        h1 { font-size: 1.5rem; margin-bottom: 0.5rem; }
+        .subtitle { color: #6b7280; font-size: 0.9rem; margin-bottom: 1.5rem; }
 
-  .hero{text-align:center;padding:18px 0 6px}
-  .badge{
-    display:inline-block;font-size:.72rem;color:var(--muted);
-    border:1px solid var(--line);border-radius:999px;padding:5px 12px;margin-bottom:12px
-  }
-  .hero h1{
-    font-size:2.4rem;letter-spacing:-1px;line-height:1.1;
-    background:linear-gradient(90deg,#8fa8ff,#22d3a6);
-    -webkit-background-clip:text;background-clip:text;color:transparent
-  }
-  .sub{color:var(--muted);font-size:.9rem;margin-top:10px;line-height:1.6}
+        .card {
+            background: #fff;
+            border: 1px solid #e5e7eb;
+            border-radius: 10px;
+            padding: 1.25rem;
+            margin-bottom: 1rem;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+        }
+        .card h2 {
+            font-size: 1rem;
+            margin: 0 0 1rem 0;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
 
-  .levels{display:flex;flex-direction:column;gap:12px;margin-top:22px}
-  .level-card{
-    display:flex;align-items:center;gap:14px;text-align:left;
-    padding:18px 20px;border-radius:20px;cursor:pointer;
-    background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.03));
-    border:1px solid var(--line);color:var(--txt);
-    font-family:inherit;transition:.18s transform,.18s border-color,.18s background;
-    width:100%
-  }
-  .level-card:hover:not(.locked){
-    transform:translateY(-3px);border-color:rgba(108,140,255,.6);
-    background:linear-gradient(160deg,rgba(108,140,255,.22),rgba(255,255,255,.03))
-  }
-  .level-card.special{
-    background:linear-gradient(160deg,rgba(240,165,0,.18),rgba(255,255,255,.03));
-    border-color:rgba(240,165,0,.45)
-  }
-  .level-card.special:hover{
-    border-color:var(--special);
-    background:linear-gradient(160deg,rgba(240,165,0,.3),rgba(255,255,255,.03))
-  }
-  .level-card.locked{
-    opacity:.45;cursor:not-allowed;
-    background:linear-gradient(160deg,rgba(255,255,255,.04),rgba(255,255,255,.01))
-  }
-  .level-num{
-    flex-shrink:0;width:52px;height:52px;border-radius:16px;
-    display:flex;align-items:center;justify-content:center;
-    font-size:1.3rem;font-weight:900;
-    background:linear-gradient(135deg,var(--accent),#8b6cff);
-    color:#fff
-  }
-  .level-card.special .level-num{
-    background:linear-gradient(135deg,#f0a500,#ff6b81)
-  }
-  .level-card.locked .level-num{
-    background:rgba(255,255,255,.08);color:var(--muted)
-  }
-  .level-info{flex:1;min-width:0}
-  .level-title{font-weight:700;font-size:1rem;margin-bottom:3px}
-  .level-desc{font-size:.78rem;color:var(--muted);line-height:1.5}
-  .level-badge{
-    font-size:.7rem;padding:4px 10px;border-radius:999px;font-weight:700;
-    background:rgba(34,211,166,.18);color:var(--accent2);white-space:nowrap
-  }
-  .level-card.special .level-badge{
-    background:rgba(240,165,0,.22);color:var(--warn)
-  }
-  .level-badge.locked-badge{
-    background:rgba(255,255,255,.06);color:var(--muted)
-  }
+        .form-group { margin-bottom: 1rem; }
+        label { display: block; margin-bottom: 0.4rem; font-weight: 600; font-size: 0.9rem; }
+        input[type="text"], input[type="file"] {
+            width: 100%;
+            padding: 0.6rem;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 0.95rem;
+            background: #fff;
+        }
+        input[type="file"] { padding: 0.4rem; }
 
-  .level-header{
-    display:flex;align-items:center;gap:12px;padding:14px 18px;border-radius:18px;
-    background:linear-gradient(135deg,rgba(108,140,255,.2),rgba(34,211,166,.1));
-    border:1px solid var(--line);margin-bottom:6px
-  }
-  .level-header.special{
-    background:linear-gradient(135deg,rgba(240,165,0,.25),rgba(255,107,129,.12));
-    border-color:rgba(240,165,0,.4)
-  }
-  .level-header .ln{font-size:1.5rem;font-weight:900;color:var(--accent2)}
-  .level-header.special .ln{color:var(--warn)}
-  .level-header .lt{font-size:.85rem;color:var(--muted);line-height:1.5}
-  .level-header .lt b{color:var(--txt)}
+        button {
+            background-color: #3ecf8e;
+            color: #fff;
+            padding: 0.7rem 1.5rem;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-weight: 600;
+            transition: background-color 0.15s;
+        }
+        button:hover:not(:disabled) { background-color: #34b37b; }
+        button:disabled { background-color: #9ca3af; cursor: not-allowed; }
+        button.secondary {
+            background-color: #fff;
+            color: #374151;
+            border: 1px solid #d1d5db;
+        }
+        button.secondary:hover:not(:disabled) { background-color: #f3f4f6; }
+        button.danger {
+            background-color: #ef4444;
+        }
+        button.danger:hover:not(:disabled) { background-color: #dc2626; }
 
-  .modes{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
-  @media(max-width:520px){.modes{grid-template-columns:1fr}}
-  .mode-card{
-    display:flex;flex-direction:column;gap:4px;align-items:flex-start;text-align:left;
-    padding:16px 18px;border-radius:18px;cursor:pointer;
-    background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.03));
-    border:1px solid var(--line);color:var(--txt);
-    font-family:inherit;transition:.18s transform,.18s border-color,.18s background
-  }
-  .mode-card:hover{transform:translateY(-3px);border-color:rgba(108,140,255,.6);
-    background:linear-gradient(160deg,rgba(108,140,255,.22),rgba(255,255,255,.03))}
-  .mode-card .emoji{font-size:1.5rem}
-  .mode-card .m-title{font-weight:700;font-size:1rem}
-  .mode-card .m-desc{font-size:.78rem;color:var(--muted);line-height:1.5}
+        .btn-row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
 
-  .primary,.ghost,.icon-btn{
-    font-family:inherit;cursor:pointer;border-radius:14px;font-size:.92rem;
-    padding:12px 20px;border:1px solid transparent;transition:.15s;font-weight:600
-  }
-  .primary{background:linear-gradient(135deg,var(--accent),#8b6cff);color:#fff;
-    box-shadow:0 8px 22px -10px var(--accent)}
-  .primary:hover{filter:brightness(1.12)}
-  .ghost{background:rgba(255,255,255,.05);border-color:var(--line);color:var(--txt)}
-  .ghost:hover{background:rgba(255,255,255,.1)}
-  .ghost:disabled{opacity:.35;cursor:not-allowed}
-  .icon-btn{background:rgba(255,255,255,.08);border-color:var(--line);padding:8px 12px;font-size:1rem}
-  .icon-btn:hover{background:rgba(108,140,255,.3)}
-  .icon-btn.big{font-size:1.4rem;padding:12px 18px;border-radius:999px}
-  .row{display:flex;gap:10px;flex-wrap:wrap}
-  .row.center{justify-content:center;margin-top:14px}
+        #status {
+            margin-top: 1rem;
+            padding: 0.75rem 1rem;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            display: none;
+        }
+        #status.show { display: block; }
+        #status.success { background-color: #d4edda; color: #155724; }
+        #status.error { background-color: #f8d7da; color: #721c24; }
+        #status.info { background-color: #d1ecf1; color: #0c5460; }
+        #status.warning { background-color: #fff3cd; color: #856404; }
 
-  /* ★ ปุ่ม auto toggle ในโหมดแฟลช */
-  .auto-btn{
-    font-family:inherit;cursor:pointer;border-radius:14px;font-size:.85rem;
-    padding:12px 18px;border:1px solid rgba(34,211,166,.5);font-weight:700;
-    background:rgba(34,211,166,.2);color:var(--accent2);transition:.15s
-  }
-  .auto-btn:hover{background:rgba(34,211,166,.32)}
-  .auto-btn.off{
-    background:rgba(255,255,255,.05);color:var(--muted);
-    border-color:var(--line)
-  }
-  .auto-btn.off:hover{background:rgba(255,255,255,.1)}
+        #preview { margin-top: 1rem; display: none; text-align: center; }
+        #preview.show { display: block; }
+        #preview img {
+            max-width: 150px; max-height: 150px;
+            border-radius: 50%; object-fit: cover;
+            border: 3px solid #3ecf8e;
+        }
 
-  .game-top{display:flex;align-items:center;gap:12px;margin-bottom:6px}
-  .progress{flex:1;height:8px;border-radius:99px;background:rgba(255,255,255,.09);overflow:hidden}
-  .progress .bar{height:100%;border-radius:99px;
-    background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .3s}
-  .counter{font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums}
+        #result {
+            margin-top: 1.5rem;
+            padding: 1rem;
+            background-color: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 6px;
+            display: none;
+            font-size: 0.9rem;
+        }
+        #result.show { display: block; }
+        #result img {
+            max-width: 100px; max-height: 100px;
+            border-radius: 50%; object-fit: cover;
+            margin-top: 0.5rem; display: block;
+        }
 
-  .panel{
-    margin-top:14px;padding:22px 18px;border-radius:22px;text-align:center;
-    background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.02));
-    border:1px solid var(--line)
-  }
-  .prompt-label{font-size:.75rem;color:var(--muted);letter-spacing:.6px;margin-bottom:14px}
-  .meaning{font-size:1.9rem;font-weight:800;line-height:1.3;margin-bottom:10px}
-  .ipa{color:var(--accent2);font-size:1rem;letter-spacing:.3px;display:flex;
-    justify-content:center;align-items:center;gap:8px;flex-wrap:wrap}
-  .hint-th{color:var(--muted);font-size:.88rem;margin-top:8px}
-  .example{
-    margin:16px auto 0;max-width:480px;font-size:.95rem;color:#cfd6f5;
-    background:rgba(0,0,0,.22);border:1px dashed var(--line);
-    border-radius:14px;padding:12px 14px;line-height:1.6;font-style:italic
-  }
-  .example b{color:var(--accent2);font-style:normal}
+        /* ===== Debug Panel ===== */
+        .debug-panel {
+            background: #0f172a;
+            color: #e2e8f0;
+            border-radius: 10px;
+            padding: 1rem;
+            font-family: ui-monospace, "SF Mono", Menlo, monospace;
+            font-size: 0.8rem;
+            margin-bottom: 1rem;
+        }
+        .debug-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.75rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 1px solid #1e293b;
+        }
+        .debug-header h2 {
+            font-size: 0.85rem;
+            margin: 0;
+            color: #94a3b8;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .debug-header .actions { display: flex; gap: 0.5rem; }
+        .debug-header button {
+            background: #1e293b;
+            color: #cbd5e1;
+            border: 1px solid #334155;
+            padding: 0.3rem 0.6rem;
+            font-size: 0.7rem;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .debug-header button:hover { background: #334155; }
 
-  .answer-input{
-    width:100%;max-width:420px;margin:18px auto 0;display:block;
-    padding:14px 16px;border-radius:16px;font-size:1.15rem;text-align:center;
-    background:rgba(0,0,0,.3);border:2px solid var(--line);color:var(--txt);
-    font-family:inherit;outline:none;transition:.15s
-  }
-  .answer-input:focus{border-color:var(--accent);box-shadow:0 0 0 4px rgba(108,140,255,.18)}
-  .answer-input.ok{border-color:var(--accent2);background:rgba(34,211,166,.12)}
-  .answer-input.bad{border-color:var(--danger);background:rgba(255,107,129,.12)}
-  .answer-input::placeholder{color:rgba(148,160,200,.6);font-size:.95rem}
+        .debug-info {
+            margin-bottom: 0.75rem;
+            font-size: 0.75rem;
+            line-height: 1.5;
+        }
+        .debug-info .row {
+            display: flex;
+            padding: 0.25rem 0;
+            border-bottom: 1px dashed #1e293b;
+        }
+        .debug-info .row:last-child { border-bottom: none; }
+        .debug-info .label {
+            color: #64748b;
+            min-width: 120px;
+            flex-shrink: 0;
+        }
+        .debug-info .value { color: #e2e8f0; word-break: break-all; }
+        .debug-info .value.ok { color: #4ade80; }
+        .debug-info .value.bad { color: #f87171; }
+        .debug-info .value.warn { color: #fbbf24; }
 
-  .feedback{margin-top:14px;font-size:1rem;font-weight:600;min-height:26px;line-height:1.5}
-  .feedback.ok{color:var(--accent2)}
-  .feedback.bad{color:var(--danger)}
-  .feedback .corr{color:var(--txt);background:rgba(255,255,255,.1);
-    padding:2px 8px;border-radius:8px;margin-left:4px}
+        .debug-logs {
+            background: #020617;
+            border: 1px solid #1e293b;
+            border-radius: 6px;
+            padding: 0.75rem;
+            max-height: 300px;
+            overflow-y: auto;
+            font-size: 0.75rem;
+            line-height: 1.6;
+        }
+        .log-entry { display: flex; gap: 0.5rem; padding: 0.15rem 0; }
+        .log-time { color: #475569; flex-shrink: 0; }
+        .log-level {
+            flex-shrink: 0;
+            min-width: 50px;
+            font-weight: 600;
+        }
+        .log-level.info { color: #60a5fa; }
+        .log-level.success { color: #4ade80; }
+        .log-level.warn { color: #fbbf24; }
+        .log-level.error { color: #f87171; }
+        .log-msg { color: #e2e8f0; word-break: break-word; }
+        .log-data {
+            color: #94a3b8;
+            margin-top: 0.15rem;
+            padding-left: 0.5rem;
+            border-left: 2px solid #334155;
+            font-size: 0.7rem;
+            white-space: pre-wrap;
+        }
 
-  .options{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
-  @media(max-width:520px){.options{grid-template-columns:1fr}}
-  .opt{
-    font-family:inherit;cursor:pointer;padding:15px 14px;border-radius:16px;font-size:1rem;
-    font-weight:600;color:var(--txt);border:2px solid var(--line);
-    background:rgba(255,255,255,.05);transition:.15s
-  }
-  .opt:hover:not(:disabled){border-color:var(--accent);background:rgba(108,140,255,.16)}
-  .opt:disabled{cursor:default}
-  .opt.ok{border-color:var(--accent2);background:rgba(34,211,166,.22)}
-  .opt.bad{border-color:var(--danger);background:rgba(255,107,129,.18);opacity:.85}
+        .badge {
+            display: inline-block;
+            padding: 0.15rem 0.5rem;
+            border-radius: 9999px;
+            font-size: 0.7rem;
+            font-weight: 600;
+        }
+        .badge.ok { background: #dcfce7; color: #166534; }
+        .badge.bad { background: #fee2e2; color: #991b1b; }
+        .badge.warn { background: #fef3c7; color: #92400e; }
+        .badge.loading { background: #dbeafe; color: #1e40af; }
 
-  .flip-wrap{perspective:1200px;margin:16px 0}
-  .flip-card{
-    position:relative;width:100%;height:320px;transform-style:preserve-3d;
-    transition:transform .6s cubic-bezier(.4,.2,.2,1);cursor:pointer
-  }
-  .flip-card.flipped{transform:rotateY(180deg)}
-  .face{
-    position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;
-    border-radius:24px;border:1px solid var(--line);padding:22px;
-    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;
-    text-align:center
-  }
-  .face.front{background:linear-gradient(160deg,rgba(108,140,255,.22),rgba(255,255,255,.03))}
-  .face.back{transform:rotateY(180deg);
-    background:linear-gradient(160deg,rgba(34,211,166,.2),rgba(255,255,255,.03))}
-  .face .word{font-size:2.6rem;font-weight:800;letter-spacing:-.5px;word-break:break-word}
-  .face .th{font-size:1.15rem;color:var(--warn);font-weight:700}
-  .face .mean{font-size:1.5rem;font-weight:800}
-  .face .tip{font-size:.75rem;color:var(--muted);margin-top:6px}
-  .face .ex{font-size:.9rem;color:#cfd6f5;font-style:italic;line-height:1.6;max-width:400px}
-  .face .ex b{color:var(--warn);font-style:normal}
-
-  .result-card{
-    text-align:center;padding:28px 18px;border-radius:24px;margin-top:12px;
-    background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.02));
-    border:1px solid var(--line)
-  }
-  .result-card .big{font-size:3rem;font-weight:900;
-    background:linear-gradient(90deg,#8fa8ff,#22d3a6);
-    -webkit-background-clip:text;background-clip:text;color:transparent}
-  .result-card .lbl{color:var(--muted);font-size:.85rem;margin-top:4px}
-  .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:22px 0}
-  .metric{background:rgba(0,0,0,.22);border:1px solid var(--line);border-radius:16px;padding:14px 8px}
-  .metric .v{font-size:1.35rem;font-weight:800;color:var(--accent2)}
-  .metric .k{font-size:.72rem;color:var(--muted);margin-top:2px}
-  .missed{margin-top:18px;text-align:left}
-  .missed h3{font-size:.9rem;color:var(--warn);margin-bottom:10px}
-  .missed-item{
-    display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;
-    padding:10px 12px;border-radius:12px;background:rgba(0,0,0,.22);
-    border:1px solid var(--line);margin-bottom:8px;font-size:.9rem
-  }
-  .missed-item .w{font-weight:700}
-  .missed-item .i{color:var(--muted);font-size:.8rem}
-
-  .post-actions{
-    display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px
-  }
-  @media(max-width:520px){.post-actions{grid-template-columns:1fr}}
-  .post-btn{
-    font-family:inherit;cursor:pointer;border-radius:18px;padding:18px 16px;
-    display:flex;flex-direction:column;gap:6px;align-items:center;text-align:center;
-    border:1px solid var(--line);color:var(--txt);transition:.18s;
-    background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.03))
-  }
-  .post-btn:hover{transform:translateY(-3px)}
-  .post-btn .p-emoji{font-size:1.7rem}
-  .post-btn .p-title{font-weight:800;font-size:1rem}
-  .post-btn .p-desc{font-size:.76rem;color:var(--muted);line-height:1.5}
-  .post-btn.restart{
-    background:linear-gradient(160deg,rgba(108,140,255,.25),rgba(255,255,255,.03));
-    border-color:rgba(108,140,255,.5)
-  }
-  .post-btn.restart:hover{border-color:var(--accent)}
-  .post-btn.review{
-    background:linear-gradient(160deg,rgba(240,165,0,.25),rgba(255,255,255,.03));
-    border-color:rgba(240,165,0,.5)
-  }
-  .post-btn.review:hover{border-color:var(--special)}
-
-  .wtable{width:100%;border-collapse:collapse;font-size:.85rem;margin-top:14px}
-  .wtable th,.wtable td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
-  .wtable th{color:var(--muted);font-weight:600;font-size:.75rem;letter-spacing:.4px;position:sticky;top:0;background:#121830}
-  .wtable td.en{font-weight:700;color:#aebcff}
-  .wtable td.ipa{color:var(--accent2);font-size:.78rem;white-space:nowrap}
-  .wtable td.ex{color:var(--muted);font-style:italic;font-size:.78rem}
-  .table-wrap{max-height:70vh;overflow:auto;border-radius:14px;border:1px solid var(--line)}
-
-  .foot{text-align:center;font-size:.72rem;color:rgba(148,160,200,.65);padding:10px 0 4px}
-  .fade{animation:fade .35s ease}
-  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-  .shake{animation:shake .4s}
-  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}
-    50%{transform:translateX(8px)}75%{transform:translateX(-4px)}}
-</style>
+        details summary {
+            cursor: pointer;
+            font-size: 0.85rem;
+            color: #6b7280;
+            padding: 0.25rem 0;
+        }
+        details[open] summary { margin-bottom: 0.5rem; }
+    </style>
 </head>
 <body>
-<div class="app">
-  <header>
-    <div class="brand">📚 WordQuest</div>
-    <div class="header-right">
-      <div class="stats" id="stats"></div>
-      <button class="sound-toggle" id="soundToggle" title="เปิด/ปิดเสียง">🔊</button>
-    </div>
-  </header>
-  <main id="screen"></main>
-  <footer class="foot">ระบบจะออกเสียงคำใหม่ให้ฟังอัตโนมัติ • กดปุ่ม 🔊/🔇 เพื่อเปิด-ปิดเสียง</footer>
-</div>
 
-<script>
-/* =========================================================
-   1) ข้อมูลคำศัพท์ (180 คำ)
-   ========================================================= */
-const WORDS = [
-  // ===== ชุดที่ 1: กิจวัตร & สถานที่ (1–20) =====
-  {w:"always",   ipa:"/ˈɔːl.weɪz/",  th:"ออลเวย์ส",  m:"เสมอ",        ex:"He always helps."},
-  {w:"often",    ipa:"/ˈɒf.ən/",     th:"ออฟเฟิน",   m:"บ่อย",         ex:"We often go early."},
-  {w:"sometimes",ipa:"/ˈsʌm.taɪmz/", th:"ซัมไทม์ส",  m:"บางครั้ง",     ex:"Sometimes I rest."},
-  {w:"never",    ipa:"/ˈnev.ər/",    th:"เนฟเวอร์",  m:"ไม่เคย",       ex:"He never forgets."},
-  {w:"early",    ipa:"/ˈɜː.li/",     th:"เออรี",     m:"แต่เช้า",      ex:"She wakes early."},
-  {w:"late",     ipa:"/leɪt/",       th:"เลท",       m:"สาย",          ex:"Do not be late."},
-  {w:"prayer",   ipa:"/preər/",      th:"แพรร์",     m:"ละหมาด",       ex:"Prayer is important."},
-  {w:"mosque",   ipa:"/mɒsk/",       th:"มอสก์",     m:"มัสยิด",       ex:"The mosque is quiet."},
-  {w:"family",   ipa:"/ˈfæm.əl.i/",  th:"แฟมมะลี",   m:"ครอบครัว",     ex:"My family is kind."},
-  {w:"neighbor", ipa:"/ˈneɪ.bər/",   th:"เนย์เบอร์", m:"เพื่อนบ้าน",   ex:"My neighbor needs help."},
-  {w:"help",     ipa:"/help/",       th:"เฮลพ์",     m:"ช่วย",         ex:"Please help me."},
-  {w:"honest",   ipa:"/ˈɒn.ɪst/",    th:"ออนนิสท์",  m:"ซื่อสัตย์",    ex:"He is honest."},
-  {w:"kind",     ipa:"/kaɪnd/",      th:"ไคนด์",     m:"ใจดี",         ex:"She is kind."},
-  {w:"patient",  ipa:"/ˈpeɪ.ʃənt/",  th:"เพย์เชินท์", m:"อดทน",        ex:"Be patient."},
-  {w:"thank",    ipa:"/θæŋk/",       th:"แธงค์",     m:"ขอบคุณ",       ex:"I thank you."},
-  {w:"promise",  ipa:"/ˈprɒm.ɪs/",   th:"พรอมิส",    m:"สัญญา",        ex:"Keep your promise."},
-  {w:"remember", ipa:"/rɪˈmem.bər/", th:"รีเมมเบอร์", m:"จำ",          ex:"Remember this."},
-  {w:"forget",   ipa:"/fəˈɡet/",     th:"ฟะเก็ท",    m:"ลืม",          ex:"Do not forget."},
-  {w:"clean",    ipa:"/kliːn/",      th:"คลีน",      m:"สะอาด",        ex:"Keep it clean."},
-  {w:"quiet",    ipa:"/ˈkwaɪ.ət/",   th:"ไควเอิท",   m:"เงียบ",        ex:"The room is quiet."},
+    <h1>📝 สร้างประวัติส่วนตัว</h1>
+    <p class="subtitle">เวอร์ชัน Debug — ตรวจสอบปัญหาการเชื่อมต่อได้ทันที</p>
 
-  // ===== ชุดที่ 2: รองเท้า & การกระทำ (21–40) =====
-  {w:"slipper",  ipa:"/ˈslɪp.ər/",   th:"สลิปเปอร์", m:"รองเท้าแตะ",   ex:"My slippers are old."},
-  {w:"shoe",     ipa:"/ʃuː/",        th:"ชู",        m:"รองเท้า",      ex:"These shoes are new."},
-  {w:"wear",     ipa:"/weər/",       th:"แวร์",      m:"สวมใส่",       ex:"He wears brown shoes."},
-  {w:"put",      ipa:"/pʊt/",        th:"พุท",       m:"วาง/ใส่",      ex:"Put your shoes here."},
-  {w:"take",     ipa:"/teɪk/",       th:"เทค",       m:"เอา/หยิบ",     ex:"Take your bag."},
-  {w:"find",     ipa:"/faɪnd/",      th:"ไฟนด์",     m:"หา/พบ",        ex:"I cannot find my key."},
-  {w:"lose",     ipa:"/luːz/",       th:"ลูส",       m:"ทำหาย",        ex:"Do not lose your money."},
-  {w:"look",     ipa:"/lʊk/",        th:"ลุค",       m:"มอง/ดู",       ex:"Look at the door."},
-  {w:"see",      ipa:"/siː/",        th:"ซี",        m:"เห็น",         ex:"I see a cat."},
-  {w:"search",   ipa:"/sɜːtʃ/",      th:"เซิร์ช",    m:"ค้นหา",        ex:"We search everywhere."},
-  {w:"ask",      ipa:"/ɑːsk/",       th:"อาสก์",     m:"ถาม",          ex:"Ask the man."},
-  {w:"answer",   ipa:"/ˈɑːn.sər/",   th:"อานเซอร์",  m:"ตอบ",          ex:"Please answer me."},
-  {w:"say",      ipa:"/seɪ/",        th:"เซย์",      m:"พูดว่า",       ex:"He says hello."},
-  {w:"tell",     ipa:"/tel/",        th:"เทล",       m:"บอก",          ex:"Tell me the truth."},
-  {w:"think",    ipa:"/θɪŋk/",       th:"ธิงค์",     m:"คิด",          ex:"I think it is funny."},
-  {w:"know",     ipa:"/nəʊ/",        th:"โนว์",      m:"รู้",          ex:"I know this man."},
-  {w:"understand",ipa:"/ˌʌn.dəˈstænd/",th:"อันเดอร์สแตนด์",m:"เข้าใจ", ex:"I understand you."},
-  {w:"laugh",    ipa:"/lɑːf/",       th:"ลาฟ",       m:"หัวเราะ",      ex:"We laugh together."},
-  {w:"cry",      ipa:"/kraɪ/",       th:"ไคร",       m:"ร้องไห้",      ex:"The boy cries."},
-  {w:"feel",     ipa:"/fiːl/",       th:"ฟีล",       m:"รู้สึก",       ex:"I feel happy."},
-
-  // ===== ชุดที่ 3: อารมณ์ & การเคลื่อนที่ (41–60) =====
-  {w:"happy",    ipa:"/ˈhæp.i/",     th:"แฮปปี",     m:"มีความสุข",    ex:"She is happy."},
-  {w:"sad",      ipa:"/sæd/",        th:"แซด",       m:"เศร้า",        ex:"He looks sad."},
-  {w:"angry",    ipa:"/ˈæŋ.ɡri/",    th:"แองกรี",    m:"โกรธ",         ex:"Do not be angry."},
-  {w:"worried",  ipa:"/ˈwʌr.id/",    th:"เวอร์รี่ด",  m:"กังวล",        ex:"I am worried."},
-  {w:"surprise", ipa:"/səˈpraɪz/",   th:"เซอร์ไพรซ์", m:"ประหลาดใจ",    ex:"What a surprise!"},
-  {w:"funny",    ipa:"/ˈfʌn.i/",     th:"ฟันนี",     m:"ตลก",          ex:"The story is funny."},
-  {w:"strange",  ipa:"/streɪndʒ/",   th:"สเตรนจ์",   m:"แปลก",         ex:"That is strange."},
-  {w:"same",     ipa:"/seɪm/",       th:"เซม",       m:"เหมือนกัน",    ex:"We wear the same shoes."},
-  {w:"different",ipa:"/ˈdɪf.ər.ənt/",th:"ดิฟเฟอเรนท์",m:"แตกต่าง",     ex:"Our shoes are different."},
-  {w:"pair",     ipa:"/peər/",       th:"แพรร์",     m:"คู่",          ex:"This is a pair of shoes."},
-  {w:"foot",     ipa:"/fʊt/",        th:"ฟุท",       m:"เท้า",         ex:"My foot is small."},
-  {w:"door",     ipa:"/dɔːr/",       th:"ดอร์",      m:"ประตู",        ex:"Close the door."},
-  {w:"entrance", ipa:"/ˈen.trəns/",  th:"เอนทรานซ์", m:"ทางเข้า",      ex:"Wait at the entrance."},
-  {w:"outside",  ipa:"/ˌaʊtˈsaɪd/",  th:"เอาท์ไซด์",  m:"ข้างนอก",     ex:"The shoes are outside."},
-  {w:"inside",   ipa:"/ˌɪnˈsaɪd/",   th:"อินไซด์",   m:"ข้างใน",       ex:"Come inside."},
-  {w:"wait",     ipa:"/weɪt/",       th:"เวท",       m:"รอ",           ex:"Wait here, please."},
-  {w:"hurry",    ipa:"/ˈhʌr.i/",     th:"ฮันรี",     m:"รีบ",          ex:"Do not hurry."},
-  {w:"stop",     ipa:"/stɒp/",       th:"สตอป",      m:"หยุด",         ex:"Stop and think."},
-  {w:"start",    ipa:"/stɑːt/",      th:"สตาร์ท",    m:"เริ่ม",        ex:"We start now."},
-  {w:"finish",   ipa:"/ˈfɪn.ɪʃ/",    th:"ฟินิช",     m:"จบ/เสร็จ",     ex:"We finish prayer."},
-
-  // ===== ชุดที่ 4: ร้านอาหาร (61–80) =====
-  {w:"order",    ipa:"/ˈɔː.dər/",    th:"ออร์เดอร์",  m:"สั่ง/คำสั่ง",  ex:"I order chicken soup."},
-  {w:"menu",     ipa:"/ˈmen.juː/",   th:"เมนู",      m:"เมนู",         ex:"Look at the menu."},
-  {w:"restaurant",ipa:"/ˈres.tər.ɒnt/",th:"เรสเทอรองท์",m:"ร้านอาหาร", ex:"The restaurant is new."},
-  {w:"waiter",   ipa:"/ˈweɪ.tər/",   th:"เวเทอร์",   m:"พนักงานเสิร์ฟ",ex:"The waiter is polite."},
-  {w:"table",    ipa:"/ˈteɪ.bəl/",   th:"เทเบิล",    m:"โต๊ะ",         ex:"Sit at this table."},
-  {w:"dish",     ipa:"/dɪʃ/",        th:"ดิช",       m:"อาหาร/จาน",    ex:"This dish is delicious."},
-  {w:"plate",    ipa:"/pleɪt/",      th:"เพลท",      m:"จาน",          ex:"Put it on the plate."},
-  {w:"bowl",     ipa:"/bəʊl/",       th:"โบล",       m:"ชาม",          ex:"A bowl of soup."},
-  {w:"cup",      ipa:"/kʌp/",        th:"คัพ",       m:"ถ้วย",         ex:"A cup of tea."},
-  {w:"water",    ipa:"/ˈwɔː.tər/",   th:"วอเทอร์",   m:"น้ำ",          ex:"Drink water."},
-  {w:"tea",      ipa:"/tiː/",        th:"ที",        m:"ชา",           ex:"I like tea."},
-  {w:"coffee",   ipa:"/ˈkɒf.i/",     th:"คอฟฟี",     m:"กาแฟ",         ex:"He drinks coffee."},
-  {w:"rice",     ipa:"/raɪs/",       th:"ไรซ์",      m:"ข้าว",         ex:"We eat rice."},
-  {w:"chicken",  ipa:"/ˈtʃɪk.ɪn/",   th:"ชิคเคิน",   m:"ไก่",          ex:"I order chicken."},
-  {w:"soup",     ipa:"/suːp/",       th:"ซูป",       m:"ซุป",          ex:"The soup is hot."},
-  {w:"salad",    ipa:"/ˈsæl.əd/",    th:"แซลลัด",    m:"สลัด",         ex:"She eats salad."},
-  {w:"bread",    ipa:"/bred/",       th:"เบรด",      m:"ขนมปัง",       ex:"Fresh bread is good."},
-  {w:"dessert",  ipa:"/dɪˈzɜːt/",    th:"ดิเซิร์ท",   m:"ของหวาน",      ex:"Dessert is sweet."},
-  {w:"bill",     ipa:"/bɪl/",        th:"บิล",       m:"บิล/ใบเสร็จ",  ex:"Pay the bill."},
-  {w:"pay",      ipa:"/peɪ/",        th:"เพย์",      m:"จ่าย",         ex:"I pay for the food."},
-
-  // ===== ชุดที่ 5: รสชาติ & บริการ (81–100) =====
-  {w:"delicious",ipa:"/dɪˈlɪʃ.əs/",  th:"ดิลิชเชิส",  m:"อร่อย",        ex:"The soup is delicious."},
-  {w:"spicy",    ipa:"/ˈspaɪ.si/",   th:"สไปซี",     m:"เผ็ด",         ex:"This dish is spicy."},
-  {w:"sweet",    ipa:"/swiːt/",      th:"สวีท",      m:"หวาน",         ex:"Dessert is sweet."},
-  {w:"salty",    ipa:"/ˈsɔːl.ti/",   th:"ซอลที",     m:"เค็ม",         ex:"The soup is salty."},
-  {w:"hot",      ipa:"/hɒt/",        th:"ฮอท",       m:"ร้อน",         ex:"The tea is hot."},
-  {w:"cold",     ipa:"/kəʊld/",      th:"โคลด์",     m:"เย็น",         ex:"The water is cold."},
-  {w:"fresh",    ipa:"/freʃ/",       th:"เฟรช",      m:"สด",           ex:"Fresh bread is good."},
-  {w:"taste",    ipa:"/teɪst/",      th:"เทสท์",     m:"ชิม/รสชาติ",   ex:"Taste the soup."},
-  {w:"try",      ipa:"/traɪ/",       th:"ทราย",      m:"ลอง",          ex:"Try this dish."},
-  {w:"cook",     ipa:"/kʊk/",        th:"คุค",       m:"ปรุงอาหาร/พ่อครัว",ex:"He cooks well."},
-  {w:"serve",    ipa:"/sɜːv/",       th:"เสิร์ฟ",    m:"เสิร์ฟ",       ex:"They serve food here."},
-  {w:"bring",    ipa:"/brɪŋ/",       th:"บริง",      m:"นำมา",         ex:"Bring me water."},
-  {w:"carry",    ipa:"/ˈkær.i/",     th:"แคร์รี",    m:"ถือ/หิ้ว",     ex:"He carries the plate."},
-  {w:"wrong",    ipa:"/rɒŋ/",        th:"รอง",       m:"ผิด",          ex:"This is wrong."},
-  {w:"right",    ipa:"/raɪt/",       th:"ไรท์",      m:"ถูก",          ex:"This is right."},
-  {w:"mistake",  ipa:"/mɪˈsteɪk/",   th:"มิสเทค",    m:"ความผิดพลาด",  ex:"It is a small mistake."},
-  {w:"problem",  ipa:"/ˈprɒb.ləm/",  th:"พร็อบเบลิม", m:"ปัญหา",       ex:"No problem."},
-  {w:"solution", ipa:"/səˈluː.ʃən/", th:"โซลูชัน",   m:"วิธีแก้",      ex:"We find a solution."},
-  {w:"polite",   ipa:"/pəˈlaɪt/",    th:"พอไลท์",    m:"สุภาพ",        ex:"Be polite to the waiter."},
-  {w:"flavor",   ipa:"/ˈfleɪ.vər/",  th:"เฟลเวอร์",  m:"รสชาติ",       ex:"This flavor is good."},
-
-  // ===== ชุดที่ 6: การสื่อสาร & ครอบครัว (101–140) =====
-  {w:"phone",    ipa:"/fəʊn/",       th:"โฟน",       m:"โทรศัพท์",     ex:"My phone is new."},
-  {w:"call",     ipa:"/kɔːl/",       th:"คอล",       m:"โทร/เรียก",    ex:"I call my mother."},
-  {w:"ring",     ipa:"/rɪŋ/",        th:"ริง",       m:"ดัง (เสียงกริ่ง)", ex:"The phone rings."},
-  {w:"answer",   ipa:"/ˈɑːn.sər/",   th:"อานเซอร์",  m:"รับสาย/ตอบ",   ex:"Please answer the phone."},
-  {w:"silent",   ipa:"/ˈsaɪ.lənt/",  th:"ไซเลนท์",   m:"เงียบ",        ex:"The phone is silent."},
-  {w:"voice",    ipa:"/vɔɪs/",       th:"วอยซ์",     m:"เสียง",        ex:"I know his voice."},
-  {w:"message",  ipa:"/ˈmes.ɪdʒ/",   th:"เมสซิจ",    m:"ข้อความ",      ex:"I leave a message."},
-  {w:"speak",    ipa:"/spiːk/",      th:"สปีค",      m:"พูด",          ex:"I speak to my father."},
-  {w:"hear",     ipa:"/hɪər/",       th:"เฮียร์",     m:"ได้ยิน",       ex:"I hear a sound."},
-  {w:"sound",    ipa:"/saʊnd/",      th:"ซาวด์",     m:"เสียง",        ex:"What is that sound?"},
-  {w:"number",   ipa:"/ˈnʌm.bər/",   th:"นัมเบอร์",  m:"หมายเลข",      ex:"I know his number."},
-  {w:"miss",     ipa:"/mɪs/",        th:"มิส",       m:"พลาด/คิดถึง",  ex:"I miss my family."},
-  {w:"worry",    ipa:"/ˈwʌr.i/",     th:"เวอร์รี",   m:"กังวล",        ex:"Do not worry."},
-  {w:"wait",     ipa:"/weɪt/",       th:"เวท",       m:"รอ",           ex:"Wait for my call."},
-  {w:"busy",     ipa:"/ˈbɪz.i/",     th:"บิซซี",     m:"ไม่ว่าง/ยุ่ง", ex:"He is busy now."},
-  {w:"home",     ipa:"/həʊm/",       th:"โฮม",       m:"บ้าน",         ex:"I am at home."},
-  {w:"mother",   ipa:"/ˈmʌð.ər/",    th:"มัทเธอร์",  m:"แม่",          ex:"My mother is kind."},
-  {w:"father",   ipa:"/ˈfɑː.ðər/",   th:"ฟาเธอร์",   m:"พ่อ",          ex:"My father works hard."},
-  {w:"sister",   ipa:"/ˈsɪs.tər/",   th:"ซิสเตอร์",  m:"พี่/น้องสาว",  ex:"My sister calls me."},
-  {w:"brother",  ipa:"/ˈbrʌð.ər/",   th:"บรัทเธอร์",  m:"พี่/น้องชาย",  ex:"My brother is funny."},
-  {w:"family",   ipa:"/ˈfæm.əl.i/",  th:"แฟมมะลี",   m:"ครอบครัว",     ex:"My family is small."},
-  {w:"news",     ipa:"/njuːz/",      th:"นิวส์",     m:"ข่าว",         ex:"I have good news."},
-  {w:"important",ipa:"/ɪmˈpɔː.tənt/",th:"อิมพอร์เทินท์",m:"สำคัญ",     ex:"This is important."},
-  {w:"forget",   ipa:"/fəˈɡet/",     th:"ฟะเก็ท",    m:"ลืม",          ex:"Do not forget me."},
-  {w:"remember", ipa:"/rɪˈmem.bər/", th:"รีเมมเบอร์", m:"จำ",          ex:"I remember his voice."},
-  {w:"believe",  ipa:"/bɪˈliːv/",    th:"บิลีฟว์",   m:"เชื่อ",        ex:"I believe you."},
-  {w:"truth",    ipa:"/truːθ/",      th:"ทรูธ",      m:"ความจริง",     ex:"Tell me the truth."},
-  {w:"lie",      ipa:"/laɪ/",        th:"ไล",        m:"โกหก",         ex:"Do not lie."},
-  {w:"sudden",   ipa:"/ˈsʌd.ən/",    th:"ซัดเดน",    m:"กะทันหัน",     ex:"A sudden call."},
-  {w:"strange",  ipa:"/streɪndʒ/",   th:"สเตรนจ์",   m:"แปลก",         ex:"A strange voice."},
-  {w:"familiar", ipa:"/fəˈmɪl.i.ər/",th:"ฟะมิลเลียร์",m:"คุ้นเคย",     ex:"A familiar voice."},
-  {w:"open",     ipa:"/ˈəʊ.pən/",    th:"โอเพน",     m:"เปิด",         ex:"Open the door."},
-  {w:"close",    ipa:"/kləʊz/",      th:"โคลส",      m:"ปิด",          ex:"Close your phone."},
-  {w:"leave",    ipa:"/liːv/",       th:"ลีฟว์",     m:"ออกจาก/ทิ้ง",  ex:"Leave a message."},
-  {w:"return",   ipa:"/rɪˈtɜːn/",    th:"รีเทิร์น",   m:"กลับ",         ex:"He returns home late."},
-  {w:"arrive",   ipa:"/əˈraɪv/",     th:"อะไรฟว์",   m:"มาถึง",        ex:"I arrive at night."},
-  {w:"early",    ipa:"/ˈɜː.li/",     th:"เออรี",     m:"แต่เช้า",      ex:"He comes early."},
-  {w:"late",     ipa:"/leɪt/",       th:"เลท",       m:"สาย",          ex:"She is late."},
-  {w:"together", ipa:"/təˈɡeð.ər/",  th:"ทะเก็ธเดอร์",m:"ด้วยกัน",     ex:"We are together."},
-
-  // ===== ชุดที่ 7: อาหาร & มารยาททางสังคม (141–180) =====
-  {w:"plate",    ipa:"/pleɪt/",      th:"เพลท",      m:"จาน",          ex:"Put it on the plate."},
-  {w:"extra",    ipa:"/ˈek.strə/",   th:"เอคстра",   m:"เพิ่ม/พิเศษ",  ex:"An extra plate for the guest."},
-  {w:"guest",    ipa:"/ɡest/",       th:"เกสท์",     m:"แขก",          ex:"We have a guest today."},
-  {w:"dinner",   ipa:"/ˈdɪn.ər/",    th:"ดินเนอร์",  m:"อาหารเย็น",    ex:"Dinner is ready."},
-  {w:"lunch",    ipa:"/lʌntʃ/",      th:"ลันช์",     m:"อาหารกลางวัน", ex:"We eat lunch at noon."},
-  {w:"meal",     ipa:"/miːl/",       th:"มีล",       m:"มื้ออาหาร",    ex:"This meal is delicious."},
-  {w:"invite",   ipa:"/ɪnˈvaɪt/",    th:"อินไวท์",   m:"เชิญ",         ex:"I invite my neighbor."},
-  {w:"prepare",  ipa:"/prɪˈpeər/",   th:"พริแพรร์",  m:"เตรียม",       ex:"She prepares the food."},
-  {w:"cook",     ipa:"/kʊk/",        th:"คุค",       m:"ปรุงอาหาร",    ex:"He cooks rice."},
-  {w:"kitchen",  ipa:"/ˈkɪtʃ.ɪn/",   th:"คิทเชิน",   m:"ครัว",         ex:"The kitchen is clean."},
-  {w:"hungry",   ipa:"/ˈhʌŋ.ɡri/",   th:"ฮังกรี",    m:"หิว",          ex:"The child is hungry."},
-  {w:"thirsty",  ipa:"/ˈθɜː.sti/",   th:"เธอร์สที",  m:"กระหาย",       ex:"I am thirsty."},
-  {w:"enough",   ipa:"/ɪˈnʌf/",      th:"อินัฟ",     m:"พอเพียง",      ex:"We have enough food."},
-  {w:"empty",    ipa:"/ˈemp.ti/",    th:"เอ็มพ์ที",  m:"ว่างเปล่า",    ex:"The plate is empty."},
-  {w:"full",     ipa:"/fʊl/",        th:"ฟูล",       m:"เต็ม",         ex:"The bowl is full."},
-  {w:"feed",     ipa:"/fiːd/",       th:"ฟีด",       m:"ให้อาหาร",     ex:"She feeds the poor."},
-  {w:"poor",     ipa:"/pɔːr/",       th:"พัวร์",     m:"ยากจน",        ex:"He helps the poor."},
-  {w:"rich",     ipa:"/rɪtʃ/",       th:"ริช",       m:"รวย",          ex:"The rich man gives."},
-  {w:"give",     ipa:"/ɡɪv/",        th:"กิฟว์",     m:"ให้",          ex:"Give him some food."},
-  {w:"receive",  ipa:"/rɪˈsiːv/",    th:"รีซีฟว์",   m:"ได้รับ",       ex:"We receive a gift."},
-  {w:"kind",     ipa:"/kaɪnd/",      th:"ไคนด์",     m:"ใจดี",         ex:"She is kind to everyone."},
-  {w:"generous", ipa:"/ˈdʒen.ər.əs/",th:"เจนเนอเริส",m:"ใจกว้าง",      ex:"He is generous."},
-  {w:"selfish",  ipa:"/ˈsel.fɪʃ/",   th:"เซลฟิช",    m:"เห็นแก่ตัว",   ex:"Do not be selfish."},
-  {w:"share",    ipa:"/ʃeər/",       th:"แชร์",      m:"แบ่งปัน",      ex:"Share your meal."},
-  {w:"borrow",   ipa:"/ˈbɒr.əʊ/",    th:"บอโรว์",    m:"ยืม",          ex:"Can I borrow a plate?"},
-  {w:"lend",     ipa:"/lend/",       th:"เลนด์",     m:"ให้ยืม",       ex:"I lend him my plate."},
-  {w:"promise",  ipa:"/ˈprɒm.ɪs/",   th:"พรอมิส",    m:"สัญญา",        ex:"Keep your promise."},
-  {w:"keep",     ipa:"/kiːp/",       th:"คีพ",       m:"เก็บ/รักษา",   ex:"Keep your word."},
-  {w:"break",    ipa:"/breɪk/",      th:"เบรค",      m:"แตก/ทำลาย",    ex:"Do not break your promise."},
-  {w:"surprise", ipa:"/səˈpraɪz/",   th:"เซอร์ไพรซ์", m:"ประหลาดใจ",    ex:"What a surprise!"},
-  {w:"secret",   ipa:"/ˈsiː.krət/",  th:"ซีเครท",    m:"ความลับ",      ex:"It is a secret."},
-  {w:"truth",    ipa:"/truːθ/",      th:"ทรูธ",      m:"ความจริง",     ex:"Tell the truth."},
-  {w:"lie",      ipa:"/laɪ/",        th:"ไล",        m:"โกหก",         ex:"Do not lie."},
-  {w:"discover", ipa:"/dɪˈskʌv.ər/", th:"ดิสคัฟเวอร์",m:"ค้นพบ",       ex:"We discover the truth."},
-  {w:"believe",  ipa:"/bɪˈliːv/",    th:"บิลีฟว์",   m:"เชื่อ",        ex:"I believe you."},
-  {w:"doubt",    ipa:"/daʊt/",       th:"เดาท์",     m:"สงสัย",        ex:"I doubt his story."},
-  {w:"neighbor", ipa:"/ˈneɪ.bər/",   th:"เนย์เบอร์", m:"เพื่อนบ้าน",   ex:"My neighbor is kind."},
-  {w:"street",   ipa:"/striːt/",     th:"สตรีท",     m:"ถนน",          ex:"The street is quiet."},
-  {w:"door",     ipa:"/dɔːr/",       th:"ดอร์",      m:"ประตู",        ex:"Open the door."},
-  {w:"welcome",  ipa:"/ˈwel.kəm/",   th:"เวลเคิม",   m:"ต้อนรับ",      ex:"Welcome to my home."}
-];
-
-/* =========================================================
-   1.5) ข้อมูลด่าน (LEVELS)
-   ========================================================= */
-const LEVELS = [
-  { id:1, name:"ด่านที่ 1", desc:"คำศัพท์พื้นฐาน 20 คำ (กิจวัตร สถานที่)",
-    wordStart:0,   wordEnd:20,  poolStart:0,   poolEnd:20,  questionsPerRound:20, locked:false },
-  { id:2, name:"ด่านที่ 2", desc:"คำศัพท์ 40 คำ (กิจวัตร + รองเท้า & การกระทำ)",
-    wordStart:0,   wordEnd:40,  poolStart:0,   poolEnd:40,  questionsPerRound:20, locked:false },
-  { id:3, name:"ด่านที่ 3", desc:"คำศัพท์ร้านอาหาร 40 คำ (สั่งอาหาร/เมนู/รสชาติ)",
-    wordStart:60,  wordEnd:100, poolStart:60,  poolEnd:100, questionsPerRound:20, locked:false },
-  { id:4, name:"ด่านที่ 4", desc:"คำศัพท์การสื่อสาร & ครอบครัว 40 คำ",
-    wordStart:100, wordEnd:140, poolStart:100, poolEnd:140, questionsPerRound:20, locked:false },
-  { id:5, name:"ด่านที่ 5", desc:"คำศัพท์อาหาร & มารยาททางสังคม 40 คำ",
-    wordStart:140, wordEnd:180, poolStart:140, poolEnd:180, questionsPerRound:20, locked:false },
-  { id:6, name:"ด่านพิเศษ", desc:"รวมทุกคำศัพท์ 180 คำ — ท้าทายสุด ๆ!",
-    wordStart:0,   wordEnd:180, poolStart:0,   poolEnd:180, questionsPerRound:30, locked:false, special:true }
-];
-
-let currentLevel = null;
-
-/* =========================================================
-   2) เครื่องมือช่วย
-   ========================================================= */
-const screenEl = document.getElementById('screen');
-const statsEl  = document.getElementById('stats');
-const soundToggleEl = document.getElementById('soundToggle');
-
-let soundEnabled = localStorage.getItem('wq_sound') !== 'off';
-function updateSoundToggle(){
-  if (soundEnabled){
-    soundToggleEl.textContent = '🔊';
-    soundToggleEl.classList.remove('off');
-    soundToggleEl.title = 'ปิดเสียง';
-  } else {
-    soundToggleEl.textContent = '🔇';
-    soundToggleEl.classList.add('off');
-    soundToggleEl.title = 'เปิดเสียง';
-  }
-}
-function toggleSound(){
-  soundEnabled = !soundEnabled;
-  localStorage.setItem('wq_sound', soundEnabled ? 'on' : 'off');
-  updateSoundToggle();
-  if (!soundEnabled){
-    try { speechSynthesis.cancel(); } catch(e){}
-  } else {
-    speak('sound on', 0.9);
-  }
-}
-soundToggleEl.onclick = toggleSound;
-updateSoundToggle();
-
-const shuffle = arr => {
-  const a = arr.slice();
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-};
-const norm = s => s.toLowerCase().trim().replace(/\s+/g, ' ');
-const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
-function blankEx(item){
-  return item.ex.replace(new RegExp(escRe(item.w), 'gi'), '_____');
-}
-function hlEx(item){
-  return item.ex.replace(new RegExp('(' + escRe(item.w) + ')', 'gi'), '<b>$1</b>');
-}
-
-function getLevelPool(level){ return WORDS.slice(level.poolStart, level.poolEnd); }
-function getLevelWords(level){ return WORDS.slice(level.wordStart, level.wordEnd); }
-
-/* ---- เสียงพูด ---- */
-let voice = null;
-function pickVoice(){
-  const vs = speechSynthesis.getVoices();
-  voice = vs.find(v => /en-US/i.test(v.lang) && /female|samantha|zira|google/i.test(v.name))
-       || vs.find(v => /^en/i.test(v.lang)) || null;
-}
-if ('speechSynthesis' in window){
-  pickVoice();
-  speechSynthesis.onvoiceschanged = pickVoice;
-}
-function speak(text, rate = 0.85){
-  if (!soundEnabled) return;
-  if (!('speechSynthesis' in window)) return;
-  try{
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'en-US';
-    u.rate = rate;
-    if (voice) u.voice = voice;
-    speechSynthesis.speak(u);
-  }catch(e){}
-}
-
-/* ---- เสียงเอฟเฟกต์ ---- */
-let actx = null;
-function beep(freq, dur, type = 'sine', vol = 0.12){
-  if (!soundEnabled) return;
-  try{
-    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
-    const o = actx.createOscillator(), g = actx.createGain();
-    o.type = type; o.frequency.value = freq;
-    o.connect(g); g.connect(actx.destination);
-    g.gain.setValueAtTime(0.0001, actx.currentTime);
-    g.gain.exponentialRampToValueAtTime(vol, actx.currentTime + 0.012);
-    g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + dur);
-    o.start(); o.stop(actx.currentTime + dur + 0.03);
-  }catch(e){}
-}
-const sfxOk   = () => { beep(660, .12); setTimeout(()=>beep(990, .16), 90); };
-const sfxBad  = () => { beep(220, .2, 'sawtooth', .1); };
-const sfxDone = () => { [523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.18), i*110)); };
-
-function autoSpeakWord(word, delay = 350){
-  if (!soundEnabled) return;
-  setTimeout(() => speak(word, 0.85), delay);
-}
-
-/* =========================================================
-   ★★★ ระบบ Flash Auto (พลิก + เลื่อนอัตโนมัติ) ★★★
-   ========================================================= */
-let flashAutoTimer1 = null;  // 1) หน้า → หลัง
-let flashAutoTimer2 = null;  // 2) หลัง → หน้า
-let flashAutoTimer3 = null;  // 3) หน้า → เลื่อนอัตโนมัติ
-
-let flashAutoEnabled = localStorage.getItem('wq_flash_auto') !== 'off';
-
-/* ปรับเวลาได้ที่นี่ */
-const FLASH_TIMING = {
-  frontMs: 1000,   // แสดงด้านหน้าคำศัพท์ 1 วินาที
-  backMs:  3500,   // แสดงด้านหลัง (ความหมาย) 3.5 วินาที
-  gapMs:   800     // แสดงด้านหน้าอีกครั้งก่อนเลื่อน 0.8 วินาที
-};
-
-function clearFlashAuto(){
-  if (flashAutoTimer1){ clearTimeout(flashAutoTimer1); flashAutoTimer1 = null; }
-  if (flashAutoTimer2){ clearTimeout(flashAutoTimer2); flashAutoTimer2 = null; }
-  if (flashAutoTimer3){ clearTimeout(flashAutoTimer3); flashAutoTimer3 = null; }
-}
-
-function startFlashAuto(cardEl){
-  clearFlashAuto();
-  if (!flashAutoEnabled) return;
-
-  // 1) แสดงด้านหน้า 1 วินาที → พลิกไปด้านหลัง
-  flashAutoTimer1 = setTimeout(() => {
-    if (!document.body.contains(cardEl)) return;
-    if (!flashAutoEnabled) return;
-    cardEl.classList.add('flipped');
-
-    // 2) แสดงด้านหลัง 3.5 วินาที → พลิกกลับมาด้านหน้า
-    flashAutoTimer2 = setTimeout(() => {
-      if (!document.body.contains(cardEl)) return;
-      if (!flashAutoEnabled) return;
-      cardEl.classList.remove('flipped');
-
-      // 3) แสดงด้านหน้าสักครู่ → เลื่อนไปการ์ดถัดไปอัตโนมัติ
-      flashAutoTimer3 = setTimeout(() => {
-        if (!document.body.contains(cardEl)) return;
-        if (!flashAutoEnabled) return;
-        if (state.screen !== 'flash') return;
-
-        if (state.index < state.queue.length - 1){
-          state.index++;
-          renderFlash(true);   // → เริ่มรอบ auto ใหม่ที่การ์ดถัดไป
-        } else {
-          renderFlashDone();   // จบชุด
-        }
-      }, FLASH_TIMING.gapMs);
-    }, FLASH_TIMING.backMs);
-  }, FLASH_TIMING.frontMs);
-}
-
-function toggleFlashAuto(){
-  flashAutoEnabled = !flashAutoEnabled;
-  localStorage.setItem('wq_flash_auto', flashAutoEnabled ? 'on' : 'off');
-
-  const btn = document.getElementById('btnAutoToggle');
-  const card = document.getElementById('flipCard');
-
-  if (flashAutoEnabled){
-    if (btn){ btn.classList.remove('off'); btn.textContent = '⏸ ปิดออโต้'; }
-    if (card){
-      card.classList.remove('flipped');
-      startFlashAuto(card);
-    }
-  } else {
-    if (btn){ btn.classList.add('off'); btn.textContent = '▶ เปิดออโต้'; }
-    clearFlashAuto();
-  }
-}
-
-/* =========================================================
-   3) สถานะเกม
-   ========================================================= */
-const state = {
-  screen: 'home', mode: null, queue: [], index: 0,
-  score: 0, correct: 0, wrong: 0, streak: 0, bestStreak: 0,
-  answered: false, missed: []
-};
-
-function updateStats(){
-  if (state.screen === 'spell' || state.screen === 'choice' || state.screen === 'listen'){
-    statsEl.innerHTML =
-      `<span class="chip">คะแนน <b>${state.score}</b></span>
-       <span class="chip">🔥 <b>${state.streak}</b></span>`;
-  } else {
-    const best = Number(localStorage.getItem('wq_best') || 0);
-    statsEl.innerHTML = best ? `<span class="chip">🏆 สูงสุด <b>${best}</b></span>` : '';
-  }
-}
-
-/* =========================================================
-   4) หน้าหลัก — เลือกด่าน
-   ========================================================= */
-function renderHome(){
-  clearFlashAuto();
-  state.screen = 'home';
-  state.mode = null;
-  currentLevel = null;
-  updateStats();
-
-  screenEl.innerHTML = `
-    <div class="hero fade">
-      <div class="badge">${WORDS.length} คำศัพท์ • IPA • คำอ่านไทย • ประโยคตัวอย่าง</div>
-      <h1>WordQuest</h1>
-      <p class="sub">เลือกด่านที่ต้องการฝึก แล้วเลือกโหมดการเล่น</p>
-    </div>
-
-    <div class="levels fade">
-      ${LEVELS.map(lv => {
-        const count = lv.wordEnd - lv.wordStart;
-        const cls = lv.locked ? 'level-card locked' : (lv.special ? 'level-card special' : 'level-card');
-        if (lv.locked){
-          return `
-            <div class="${cls}">
-              <div class="level-num">${lv.id}</div>
-              <div class="level-info">
-                <div class="level-title">${lv.name}</div>
-                <div class="level-desc">${lv.desc}</div>
-              </div>
-              <span class="level-badge locked-badge">🔒 เร็ว ๆ นี้</span>
-            </div>`;
-        }
-        return `
-          <button class="${cls}" data-level="${lv.id}">
-            <div class="level-num">${lv.special ? '★' : lv.id}</div>
-            <div class="level-info">
-              <div class="level-title">${lv.name}</div>
-              <div class="level-desc">${lv.desc}</div>
+    <!-- ===================== DEBUG PANEL ===================== -->
+    <div class="debug-panel">
+        <div class="debug-header">
+            <h2>🔍 Debug Panel</h2>
+            <div class="actions">
+                <button id="btn-run-tests">รันการทดสอบ</button>
+                <button id="btn-clear-logs">ล้าง Log</button>
             </div>
-            <span class="level-badge">${count} คำ</span>
-          </button>`;
-      }).join('')}
-    </div>
-
-    <div class="row center">
-      <button class="ghost" id="btnList">📋 ดูรายการคำศัพท์ทั้ง ${WORDS.length} คำ</button>
-    </div>
-  `;
-
-  screenEl.querySelectorAll('.level-card[data-level]').forEach(b => {
-    b.onclick = () => {
-      const lv = LEVELS.find(x => x.id === Number(b.dataset.level));
-      if (!lv || lv.locked) return;
-      currentLevel = lv;
-      renderModeSelect();
-    };
-  });
-  document.getElementById('btnList').onclick = renderList;
-}
-
-/* =========================================================
-   4.5) เลือกโหมดหลังเลือกด่าน
-   ========================================================= */
-function renderModeSelect(){
-  clearFlashAuto();
-  state.screen = 'mode-select';
-  state.mode = null;
-  updateStats();
-  const lv = currentLevel;
-  const count = lv.wordEnd - lv.wordStart;
-  const poolCount = lv.poolEnd - lv.poolStart;
-  const hdrCls = lv.special ? 'level-header special fade' : 'level-header fade';
-
-  screenEl.innerHTML = `
-    <div class="game-top">
-      <button class="ghost" id="btnBack">← เปลี่ยนด่าน</button>
-      <div class="counter">${lv.name}</div>
-    </div>
-
-    <div class="${hdrCls}">
-      <div class="ln">${lv.special ? '★' : '#'+lv.id}</div>
-      <div class="lt">
-        <b>${lv.name}</b> — ${lv.desc}<br>
-        คำที่แสดง: <b>${count} คำ</b> • คลังคำที่ใช้เล่น: <b>${poolCount} คำ</b> • คำถามต่อรอบ: <b>${lv.questionsPerRound} ข้อ</b>
-      </div>
-    </div>
-
-    <div class="modes fade">
-      <button class="mode-card" data-mode="flash">
-        <span class="emoji">🃏</span>
-        <span class="m-title">แฟลชการ์ด</span>
-        <span class="m-desc">พลิกการ์ดดู IPA · คำอ่านไทย · ความหมาย</span>
-      </button>
-      <button class="mode-card" data-mode="spell">
-        <span class="emoji">⌨️</span>
-        <span class="m-title">เขียนคำศัพท์</span>
-        <span class="m-desc">ฝึกสะกดคำให้ถูกต้องจากความหมาย</span>
-      </button>
-      <button class="mode-card" data-mode="choice">
-        <span class="emoji">🎯</span>
-        <span class="m-title">เลือกคำตอบ</span>
-        <span class="m-desc">เลือกคำแปลภาษาอังกฤษที่ถูกต้อง</span>
-      </button>
-      <button class="mode-card" data-mode="listen">
-        <span class="emoji">🎧</span>
-        <span class="m-title">ฟังเสียง</span>
-        <span class="m-desc">ฟังแล้วพิมพ์คำที่ได้ยิน (ฝึกหู)</span>
-      </button>
-    </div>
-
-    <div class="row center">
-      <button class="ghost" id="btnListLevel">📋 ดูคำศัพท์ในด่านนี้</button>
-    </div>
-  `;
-
-  screenEl.querySelectorAll('.mode-card').forEach(b => {
-    b.onclick = () => {
-      const m = b.dataset.mode;
-      if (m === 'flash') startFlash();
-      else startQuiz(m);
-    };
-  });
-  document.getElementById('btnBack').onclick = renderHome;
-  document.getElementById('btnListLevel').onclick = () => renderList(true);
-}
-
-/* =========================================================
-   5) รายการคำศัพท์
-   ========================================================= */
-function renderList(onlyLevel = false){
-  clearFlashAuto();
-  state.screen = 'list';
-  updateStats();
-
-  const list = onlyLevel && currentLevel ? getLevelWords(currentLevel) : WORDS;
-
-  const rows = list.map((x, i) => `
-    <tr>
-      <td>${i + 1}</td>
-      <td class="en">${x.w}</td>
-      <td class="ipa">${x.ipa}</td>
-      <td>${x.th}</td>
-      <td>${x.m}</td>
-      <td class="ex">${hlEx(x)}</td>
-    </tr>`).join('');
-
-  const title = onlyLevel && currentLevel
-    ? `คำศัพท์ใน ${currentLevel.name} (${list.length} คำ)`
-    : `รายการคำศัพท์ (${list.length} คำ)`;
-
-  screenEl.innerHTML = `
-    <div class="game-top">
-      <button class="ghost" id="btnBack">← กลับ</button>
-      <div class="counter">${title}</div>
-    </div>
-    <div class="table-wrap fade">
-      <table class="wtable">
-        <thead><tr>
-          <th>#</th><th>คำ</th><th>IPA</th><th>คำอ่าน</th><th>แปล</th><th>ตัวอย่าง</th>
-        </tr></thead>
-        <tbody>${rows}</tbody>
-      </table>
-    </div>
-  `;
-  document.getElementById('btnBack').onclick = () => {
-    if (onlyLevel) renderModeSelect();
-    else renderHome();
-  };
-}
-
-/* =========================================================
-   6) โหมดแฟลชการ์ด
-   ========================================================= */
-function startFlash(){
-  if (!currentLevel) return renderHome();
-  state.mode = 'flash';
-  state.queue = shuffle(getLevelWords(currentLevel));
-  state.index = 0;
-  renderFlash(true);
-}
-
-function renderFlash(autoSpeak = false){
-  clearFlashAuto();   // ← ล้าง timer เก่าก่อนเสมอ
-  state.screen = 'flash';
-  state.answered = false;
-  const item = state.queue[state.index];
-  const pct = ((state.index + 1) / state.queue.length) * 100;
-
-  screenEl.innerHTML = `
-    <div class="game-top">
-      <button class="ghost" id="btnBack">← ออก</button>
-      <div class="progress"><div class="bar" style="width:${pct}%"></div></div>
-      <div class="counter">${state.index + 1}/${state.queue.length}</div>
-    </div>
-
-    <div class="flip-wrap fade">
-      <div class="flip-card" id="flipCard">
-        <div class="face front">
-          <div class="word">${item.w}</div>
-          <button class="icon-btn big" id="btnSpeak">🔊</button>
-          <div class="tip">แตะการ์ดเพื่อดูความหมาย</div>
         </div>
-        <div class="face back">
-          <div class="ipa">${item.ipa}</div>
-          <div class="th">${item.th}</div>
-          <div class="mean">${item.m}</div>
-          <div class="ex">${hlEx(item)}</div>
+
+        <div class="debug-info" id="debug-info">
+            <div class="row">
+                <div class="label">Supabase URL</div>
+                <div class="value" id="info-url">—</div>
+            </div>
+            <div class="row">
+                <div class="label">API Key</div>
+                <div class="value" id="info-key">—</div>
+            </div>
+            <div class="row">
+                <div class="label">SDK พร้อม?</div>
+                <div class="value" id="info-sdk">—</div>
+            </div>
+            <div class="row">
+                <div class="label">Client</div>
+                <div class="value" id="info-client">—</div>
+            </div>
+            <div class="row">
+                <div class="label">Bucket `avatars`</div>
+                <div class="value" id="info-bucket">—</div>
+            </div>
+            <div class="row">
+                <div class="label">ตาราง `profiles`</div>
+                <div class="value" id="info-table">—</div>
+            </div>
+            <div class="row">
+                <div class="label">RLS insert</div>
+                <div class="value" id="info-rls">—</div>
+            </div>
         </div>
-      </div>
+
+        <div class="debug-logs" id="debug-logs"></div>
     </div>
 
-    <div class="row center">
-      <button class="ghost" id="btnPrev" ${state.index === 0 ? 'disabled' : ''}>← ก่อนหน้า</button>
-      <button class="auto-btn ${flashAutoEnabled ? '' : 'off'}" id="btnAutoToggle">
-        ${flashAutoEnabled ? '⏸ ปิดออโต้' : '▶ เปิดออโต้'}
-      </button>
-      <button class="primary" id="btnNext">ถัดไป →</button>
+    <!-- ===================== FORM ===================== -->
+    <div class="card">
+        <h2>📄 ฟอร์มประวัติส่วนตัว</h2>
+        <form id="profile-form">
+            <div class="form-group">
+                <label for="fullName">ชื่อ-นามสกุล</label>
+                <input type="text" id="fullName" name="fullName" required placeholder="เช่น สมชาย ใจดี">
+            </div>
+
+            <div class="form-group">
+                <label for="avatarFile">รูปภาพส่วนตัว (ไม่เกิน 5 MB)</label>
+                <input type="file" id="avatarFile" name="avatar" accept="image/*" required>
+            </div>
+
+            <div id="preview">
+                <img id="preview-img" alt="Preview">
+            </div>
+
+            <div class="btn-row" style="margin-top: 1rem;">
+                <button type="submit" id="submitBtn" style="flex: 1;">💾 บันทึกประวัติ</button>
+                <button type="button" class="secondary" id="btn-reset">↺ รีเซ็ต</button>
+            </div>
+        </form>
+
+        <div id="status"></div>
+        <div id="result"></div>
     </div>
-  `;
 
-  const card = document.getElementById('flipCard');
+    <!-- ===================== CONFIG (collapsible) ===================== -->
+    <div class="card">
+        <details>
+            <summary>⚙️ การตั้งค่า (Config) — คลิกเพื่อดู</summary>
+            <div class="form-group" style="margin-top: 0.75rem;">
+                <label for="cfg-url">Supabase URL</label>
+                <input type="text" id="cfg-url" value="https://pjuxtvkyeawikhyzqyzo.supabase.co">
+            </div>
+            <div class="form-group">
+                <label for="cfg-key">Publishable Key</label>
+                <input type="text" id="cfg-key" value="sb_publishable_ENX1xfOAt8vUH0WwmRgyWg_7IwQdZCi">
+            </div>
+            <div class="form-group">
+                <label for="cfg-bucket">ชื่อ Bucket</label>
+                <input type="text" id="cfg-bucket" value="avatars">
+            </div>
+            <div class="form-group">
+                <label for="cfg-table">ชื่อตาราง</label>
+                <input type="text" id="cfg-table" value="profiles">
+            </div>
+            <button type="button" class="secondary" id="btn-apply-config">บันทึกการตั้งค่า &amp; ทดสอบใหม่</button>
+        </details>
+    </div>
 
-  // ★ ผู้เล่นกดการ์ดเอง → หยุด auto cycle (ผู้เล่นควบคุมเอง)
-  card.onclick = () => {
-    clearFlashAuto();
-    card.classList.toggle('flipped');
-  };
-
-  document.getElementById('btnSpeak').onclick = e => {
-    e.stopPropagation();
-    speak(item.w, 0.8);
-  };
-
-  document.getElementById('btnPrev').onclick = () => {
-    clearFlashAuto();
-    if (state.index > 0){
-      state.index--;
-      renderFlash(true);
+    <!-- ===================== SDK ===================== -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+    // ================================================================
+    // DEBUG LOGGER
+    // ================================================================
+    const logsEl = document.getElementById('debug-logs');
+    function log(level, msg, data) {
+        const time = new Date().toLocaleTimeString('th-TH', { hour12: false });
+        const entry = document.createElement('div');
+        entry.className = 'log-entry';
+        entry.innerHTML = `
+            <span class="log-time">${time}</span>
+            <span class="log-level ${level}">${level.toUpperCase()}</span>
+            <span class="log-msg"></span>
+        `;
+        entry.querySelector('.log-msg').textContent = msg;
+        if (data !== undefined) {
+            const dataEl = document.createElement('div');
+            dataEl.className = 'log-data';
+            dataEl.textContent = typeof data === 'string' ? data : JSON.stringify(data, null, 2);
+            entry.querySelector('.log-msg').appendChild(dataEl);
+        }
+        logsEl.appendChild(entry);
+        logsEl.scrollTop = logsEl.scrollHeight;
+        // mirror to console
+        const fn = level === 'error' ? console.error : level === 'warn' ? console.warn : console.log;
+        fn(`[${level}]`, msg, data ?? '');
     }
-  };
-  document.getElementById('btnNext').onclick = () => {
-    clearFlashAuto();
-    if (state.index < state.queue.length - 1){
-      state.index++;
-      renderFlash(true);
-    } else {
-      renderFlashDone();
-    }
-  };
+    document.getElementById('btn-clear-logs').onclick = () => { logsEl.innerHTML = ''; };
 
-  document.getElementById('btnAutoToggle').onclick = toggleFlashAuto;
-
-  document.getElementById('btnBack').onclick = () => {
-    clearFlashAuto();
-    renderModeSelect();
-  };
-  updateStats();
-
-  // ออกเสียงอัตโนมัติ
-  if (autoSpeak) autoSpeakWord(item.w, 120);
-
-  // ★ เริ่ม auto cycle: หน้า 1s → หลัง 3.5s → หน้า 0.8s → ถัดไป
-  startFlashAuto(card);
-}
-
-function renderFlashDone(){
-  clearFlashAuto();
-  state.screen = 'result';
-  updateStats();
-  screenEl.innerHTML = `
-    <div class="result-card fade">
-      <div style="font-size:2.6rem">🎉</div>
-      <div class="big" style="font-size:1.6rem;margin-top:8px">ทบทวนครบ ${state.queue.length} คำแล้ว!</div>
-      <p class="sub" style="margin-top:10px">ลองไปฝึกโหมด "เขียนคำศัพท์" หรือ "ฟังเสียง" ต่อดูนะ</p>
-      <div class="row center">
-        <button class="primary" id="btnAgain">🔁 เริ่มใหม่</button>
-        <button class="ghost" id="btnMenu">📚 เลือกโหมดอื่น</button>
-        <button class="ghost" id="btnHome">🏠 หน้าหลัก</button>
-      </div>
-    </div>
-  `;
-  sfxDone();
-  document.getElementById('btnAgain').onclick = startFlash;
-  document.getElementById('btnMenu').onclick = renderModeSelect;
-  document.getElementById('btnHome').onclick = renderHome;
-}
-
-/* =========================================================
-   7) โหมดควิซ (spell / choice / listen)
-   ========================================================= */
-function startQuizWithPool(mode, items){
-  if (!currentLevel) return renderHome();
-  clearFlashAuto();
-  state.mode = mode;
-  state.queue = shuffle(items).slice(0, currentLevel.questionsPerRound);
-  state.index = 0;
-  state.score = 0; state.correct = 0; state.wrong = 0;
-  state.streak = 0; state.bestStreak = 0; state.missed = [];
-  nextQuestion();
-}
-function startQuiz(mode){ startQuizWithPool(mode, getLevelPool(currentLevel)); }
-
-function nextQuestion(){
-  if (state.index >= state.queue.length){ renderResult(); return; }
-  state.answered = false;
-  if (state.mode === 'spell')       renderSpell();
-  else if (state.mode === 'choice') renderChoice();
-  else                              renderListen();
-}
-
-function topBar(){
-  const pct = (state.index / state.queue.length) * 100;
-  return `
-    <div class="game-top">
-      <button class="ghost" id="btnBack">← ออก</button>
-      <div class="progress"><div class="bar" style="width:${pct}%"></div></div>
-      <div class="counter">${state.index + 1}/${state.queue.length}</div>
-    </div>`;
-}
-function bindBack(){
-  const b = document.getElementById('btnBack');
-  if (b) b.onclick = () => { if (confirm('ออกจากโหมดนี้?')) renderModeSelect(); };
-}
-
-/* ---------- 7.1 เขียนคำศัพท์ ---------- */
-function renderSpell(){
-  state.screen = 'spell';
-  const item = state.queue[state.index];
-  updateStats();
-
-  screenEl.innerHTML = `
-    ${topBar()}
-    <div class="panel fade">
-      <div class="prompt-label">เขียนคำศัพท์ภาษาอังกฤษ</div>
-      <div class="meaning">${item.m}</div>
-      <div class="ipa">${item.ipa}</div>
-      <div class="example">${blankEx(item)}</div>
-      <input id="answer" class="answer-input" autocomplete="off"
-             autocapitalize="off" autocorrect="off" spellcheck="false"
-             placeholder="พิมพ์คำตอบ...">
-      <div class="feedback" id="feedback"></div>
-      <div class="row center">
-        <button class="ghost" id="btnHint">💡 ใบ้</button>
-        <button class="ghost" id="btnSpeak">🔊 ฟังเสียง</button>
-        <button class="primary" id="btnCheck">ตรวจสอบ</button>
-      </div>
-    </div>
-  `;
-
-  const input = document.getElementById('answer');
-  const fb = document.getElementById('feedback');
-  const btnCheck = document.getElementById('btnCheck');
-  const btnHint = document.getElementById('btnHint');
-  input.focus();
-
-  document.getElementById('btnSpeak').onclick = () => speak(item.w, 0.8);
-  autoSpeakWord(item.w, 350);
-
-  let hintUsed = false;
-  btnHint.onclick = () => {
-    if (state.answered) return;
-    hintUsed = true;
-    const cur = norm(input.value);
-    fb.className = 'feedback';
-    fb.innerHTML = `<span style="color:var(--warn)">คำอ่าน: ${item.th}</span>`;
-    if (item.w.startsWith(cur) && cur.length < item.w.length){
-      input.value = item.w.slice(0, cur.length + 1);
-    }
-    input.focus();
-  };
-
-  btnCheck.onclick = () => {
-    if (!state.answered){
-      const val = norm(input.value);
-      if (!val){ input.focus(); input.classList.add('shake');
-        setTimeout(()=>input.classList.remove('shake'), 420); return; }
-
-      state.answered = true;
-      const ok = (val === norm(item.w));
-
-      if (ok){
-        state.correct++; state.streak++;
-        state.bestStreak = Math.max(state.bestStreak, state.streak);
-        state.score += 10 + (hintUsed ? 0 : 5) + state.streak * 2;
-        input.classList.add('ok');
-        fb.className = 'feedback ok';
-        fb.innerHTML = `ถูกต้อง! 🎉 <span class="corr">${item.w}</span> ${item.ipa}`;
-        sfxOk();
-      } else {
-        state.wrong++; state.streak = 0;
-        state.missed.push(item);
-        input.classList.add('bad');
-        fb.className = 'feedback bad';
-        fb.innerHTML = `ยังไม่ถูก — คำตอบคือ <span class="corr">${item.w}</span> ${item.ipa}`;
-        sfxBad();
-        speak(item.w, 0.75);
-      }
-      input.disabled = true;
-      btnHint.disabled = true;
-      btnCheck.textContent = 'ถัดไป →';
-      updateStats();
-    } else {
-      state.index++; nextQuestion();
-    }
-  };
-  bindBack();
-}
-
-/* ---------- 7.2 เลือกคำตอบ ---------- */
-function renderChoice(){
-  state.screen = 'choice';
-  const item = state.queue[state.index];
-  const pool = getLevelPool(currentLevel);
-  const wrongPool = shuffle(pool.filter(x => x.w !== item.w)).slice(0, 3);
-  const opts = shuffle([item, ...wrongPool]);
-  updateStats();
-
-  screenEl.innerHTML = `
-    ${topBar()}
-    <div class="panel fade">
-      <div class="prompt-label">คำใดแปลว่า</div>
-      <div class="meaning">${item.m}</div>
-      <div class="ipa">${item.ipa}
-        <button class="icon-btn" id="btnSpeak">🔊</button>
-      </div>
-      <div class="options" id="options">
-        ${opts.map(o => `<button class="opt" data-w="${o.w}">${o.w}</button>`).join('')}
-      </div>
-      <div class="feedback" id="feedback"></div>
-    </div>
-  `;
-
-  document.getElementById('btnSpeak').onclick = () => speak(item.w, 0.8);
-  autoSpeakWord(item.w, 400);
-
-  const fb = document.getElementById('feedback');
-  const btns = [...document.querySelectorAll('.opt')];
-
-  btns.forEach(b => {
-    b.onclick = () => {
-      if (state.answered) return;
-      state.answered = true;
-      const ok = b.dataset.w === item.w;
-
-      btns.forEach(x => {
-        x.disabled = true;
-        if (x.dataset.w === item.w) x.classList.add('ok');
-      });
-
-      if (ok){
-        state.correct++; state.streak++;
-        state.bestStreak = Math.max(state.bestStreak, state.streak);
-        state.score += 10 + state.streak * 2;
-        fb.className = 'feedback ok';
-        fb.textContent = 'ถูกต้อง! 🎉';
-        sfxOk();
-      } else {
-        b.classList.add('bad');
-        state.wrong++; state.streak = 0;
-        state.missed.push(item);
-        fb.className = 'feedback bad';
-        fb.innerHTML = `ผิด — คำตอบที่ถูกคือ <span class="corr">${item.w}</span> ${item.ipa}`;
-        sfxBad();
-      }
-
-      const nextBtn = document.createElement('button');
-      nextBtn.className = 'primary';
-      nextBtn.style.marginTop = '16px';
-      nextBtn.textContent = 'ถัดไป →';
-      nextBtn.onclick = () => { state.index++; nextQuestion(); };
-      fb.appendChild(document.createElement('br'));
-      fb.appendChild(nextBtn);
-      updateStats();
+    // ================================================================
+    // CONFIG
+    // ================================================================
+    const CONFIG = {
+        url: document.getElementById('cfg-url').value.trim(),
+        key: document.getElementById('cfg-key').value.trim(),
+        bucket: document.getElementById('cfg-bucket').value.trim(),
+        table: document.getElementById('cfg-table').value.trim(),
     };
-  });
-  bindBack();
-}
 
-/* ---------- 7.3 ฟังเสียง ---------- */
-function renderListen(){
-  state.screen = 'listen';
-  const item = state.queue[state.index];
-  updateStats();
+    let supabase = null;
 
-  screenEl.innerHTML = `
-    ${topBar()}
-    <div class="panel fade">
-      <div class="prompt-label">ฟังเสียงแล้วพิมพ์คำที่ได้ยิน</div>
-      <button class="icon-btn big" id="btnPlay" style="margin:10px auto 4px">🔊</button>
-      <div class="hint-th">แตะเพื่อฟังอีกครั้ง</div>
-      <input id="answer" class="answer-input" autocomplete="off"
-             autocapitalize="off" autocorrect="off" spellcheck="false"
-             placeholder="พิมพ์คำที่ได้ยิน...">
-      <div class="feedback" id="feedback"></div>
-      <div class="row center">
-        <button class="ghost" id="btnSlow">🐢 ฟังช้า ๆ</button>
-        <button class="ghost" id="btnHint">💡 ใบ้</button>
-        <button class="primary" id="btnCheck">ตรวจสอบ</button>
-      </div>
-    </div>
-  `;
-
-  const input = document.getElementById('answer');
-  const fb = document.getElementById('feedback');
-  const btnCheck = document.getElementById('btnCheck');
-  const btnHint = document.getElementById('btnHint');
-  let hintUsed = false;
-
-  const play = (rate) => speak(item.w, rate);
-  document.getElementById('btnPlay').onclick = () => play(0.85);
-  document.getElementById('btnSlow').onclick = () => play(0.5);
-
-  autoSpeakWord(item.w, 350);
-  input.focus();
-
-  btnHint.onclick = () => {
-    if (state.answered) return;
-    hintUsed = true;
-    fb.className = 'feedback';
-    fb.innerHTML = `<span style="color:var(--warn)">คำอ่าน: ${item.th} • ขึ้นต้นด้วย "${item.w[0]}" • ${item.w.length} ตัวอักษร</span>`;
-    input.focus();
-  };
-
-  btnCheck.onclick = () => {
-    if (!state.answered){
-      const val = norm(input.value);
-      if (!val){ input.focus(); input.classList.add('shake');
-        setTimeout(()=>input.classList.remove('shake'), 420); return; }
-
-      state.answered = true;
-      const ok = (val === norm(item.w));
-
-      if (ok){
-        state.correct++; state.streak++;
-        state.bestStreak = Math.max(state.bestStreak, state.streak);
-        state.score += 10 + (hintUsed ? 0 : 5) + state.streak * 2;
-        input.classList.add('ok');
-        fb.className = 'feedback ok';
-        fb.innerHTML = `ถูกต้อง! 🎉 <span class="corr">${item.w}</span> ${item.ipa}`;
-        sfxOk();
-      } else {
-        state.wrong++; state.streak = 0;
-        state.missed.push(item);
-        input.classList.add('bad');
-        fb.className = 'feedback bad';
-        fb.innerHTML = `ยังไม่ถูก — คำตอบคือ <span class="corr">${item.w}</span> ${item.ipa}`;
-        sfxBad();
-      }
-      input.disabled = true;
-      btnHint.disabled = true;
-      btnCheck.textContent = 'ถัดไป →';
-      speak(item.w, 0.7);
-      updateStats();
-    } else {
-      state.index++; nextQuestion();
+    // ================================================================
+    // UI HELPERS
+    // ================================================================
+    function setInfo(id, text, cls) {
+        const el = document.getElementById(id);
+        el.textContent = text;
+        el.className = 'value' + (cls ? ' ' + cls : '');
     }
-  };
-  bindBack();
-}
+    function showStatus(message, type) {
+        const el = document.getElementById('status');
+        el.textContent = message;
+        el.className = 'show ' + (type || '');
+    }
+    function clearStatus() {
+        document.getElementById('status').className = '';
+    }
+    function escapeHtml(str) {
+        const d = document.createElement('div');
+        d.textContent = str;
+        return d.innerHTML;
+    }
 
-/* =========================================================
-   8) สรุปผล
-   ========================================================= */
-function renderResult(){
-  clearFlashAuto();
-  state.screen = 'result';
-  const total = state.correct + state.wrong;
-  const acc = total ? Math.round((state.correct / total) * 100) : 0;
+    // ================================================================
+    // INIT
+    // ================================================================
+    function initSupabase() {
+        log('info', 'กำลัง initialize Supabase client...');
 
-  const best = Number(localStorage.getItem('wq_best') || 0);
-  const isNewBest = state.score > best;
-  if (isNewBest) localStorage.setItem('wq_best', String(state.score));
+        setInfo('info-url', CONFIG.url || '(ว่าง)', CONFIG.url ? 'ok' : 'bad');
+        setInfo('info-key',
+            CONFIG.key ? `${CONFIG.key.slice(0, 24)}...${CONFIG.key.slice(-8)}` : '(ว่าง)',
+            CONFIG.key ? 'ok' : 'bad');
 
-  const emoji = acc >= 90 ? '🏆' : acc >= 70 ? '🎉' : acc >= 50 ? '💪' : '📖';
-  const title = acc >= 90 ? 'ยอดเยี่ยม!' : acc >= 70 ? 'ดีมาก!' : acc >= 50 ? 'สู้ต่อไป!' : 'ทบทวนอีกนิดนะ';
+        if (!CONFIG.url || !CONFIG.key) {
+            setInfo('info-sdk', 'ไม่มี config', 'bad');
+            log('error', 'ไม่พบ SUPABASE_URL หรือ API Key');
+            return false;
+        }
 
-  const hasMissed = state.missed.length > 0;
-  const missedHTML = hasMissed
-    ? `<div class="missed">
-         <h3>📌 คำที่ควรทบทวน (${state.missed.length})</h3>
-         ${state.missed.map(x => `
-           <div class="missed-item">
-             <span class="w">${x.w}</span>
-             <span class="i">${x.ipa} • ${x.th} • ${x.m}</span>
-           </div>`).join('')}
-       </div>`
-    : `<p class="sub" style="margin-top:16px;color:var(--accent2)">✨ ไม่มีคำที่ตอบผิดเลย!</p>`;
+        if (typeof window.supabase === 'undefined' || !window.supabase.createClient) {
+            setInfo('info-sdk', 'โหลดไม่สำเร็จ', 'bad');
+            log('error', 'Supabase SDK ยังโหลดไม่เสร็จ กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ต');
+            return false;
+        }
 
-  screenEl.innerHTML = `
-    <div class="result-card fade">
-      <div style="font-size:2.8rem">${emoji}</div>
-      <div class="big">${state.score}</div>
-      <div class="lbl">${title}${isNewBest ? ' • สถิติใหม่! 🏅' : ''}</div>
+        setInfo('info-sdk', 'พร้อมใช้งาน', 'ok');
+        log('success', 'Supabase SDK โหลดเรียบร้อย');
 
-      <div class="metrics">
-        <div class="metric"><div class="v">${state.correct}/${total}</div><div class="k">ตอบถูก</div></div>
-        <div class="metric"><div class="v">${acc}%</div><div class="k">ความแม่นยำ</div></div>
-        <div class="metric"><div class="v">🔥${state.bestStreak}</div><div class="k">สตรีคสูงสุด</div></div>
-      </div>
+        try {
+            supabase = window.supabase.createClient(CONFIG.url, CONFIG.key);
+            setInfo('info-client', 'สร้างสำเร็จ', 'ok');
+            log('success', 'สร้าง Supabase client สำเร็จ');
+            return true;
+        } catch (e) {
+            setInfo('info-client', 'ล้มเหลว', 'bad');
+            log('error', 'สร้าง client ล้มเหลว: ' + e.message);
+            return false;
+        }
+    }
 
-      ${missedHTML}
+    // ================================================================
+    // TESTS
+    // ================================================================
+    async function testBucket() {
+        setInfo('info-bucket', 'กำลังทดสอบ...', 'warn');
+        log('info', `ทดสอบ bucket "${CONFIG.bucket}"...`);
+        try {
+            const { data, error } = await supabase.storage
+                .from(CONFIG.bucket)
+                .list('', { limit: 1 });
 
-      <div class="post-actions">
-        <button class="post-btn restart" id="btnRestart" ${!hasMissed ? 'style="grid-column:1 / -1"' : ''}>
-          <span class="p-emoji">🔁</span>
-          <span class="p-title">เริ่มใหม่</span>
-          <span class="p-desc">เล่นรอบใหม่แบบสุ่มปกติ</span>
-        </button>
-        ${hasMissed ? `
-          <button class="post-btn review" id="btnReview">
-            <span class="p-emoji">📝</span>
-            <span class="p-title">แก้ไขคำที่ผิด</span>
-            <span class="p-desc">เล่นเฉพาะ ${state.missed.length} คำที่ทำผิดในรอบนี้</span>
-          </button>
-        ` : ''}
-      </div>
+            if (error) {
+                // bucket ไม่มี
+                if (error.message.toLowerCase().includes('not found')) {
+                    setInfo('info-bucket', 'ไม่พบ bucket', 'bad');
+                    log('error', `ไม่พบ bucket "${CONFIG.bucket}"`, error.message);
+                } else {
+                    setInfo('info-bucket', 'error: ' + error.message, 'bad');
+                    log('error', 'ทดสอบ bucket ล้มเหลว', error);
+                }
+                return false;
+            }
+            setInfo('info-bucket', '✓ พร้อมใช้งาน', 'ok');
+            log('success', `bucket "${CONFIG.bucket}" พร้อมใช้งาน (${data?.length ?? 0} ไฟล์)`);
+            return true;
+        } catch (e) {
+            setInfo('info-bucket', 'exception', 'bad');
+            log('error', 'exception: ' + e.message);
+            return false;
+        }
+    }
 
-      <div class="row center">
-        <button class="ghost" id="btnMenu">📚 เลือกโหมดอื่น</button>
-        <button class="ghost" id="btnHome">🏠 หน้าหลัก</button>
-      </div>
-    </div>
-  `;
+    async function testTable() {
+        setInfo('info-table', 'กำลังทดสอบ...', 'warn');
+        log('info', `ทดสอบตาราง "${CONFIG.table}"...`);
+        try {
+            const { data, error } = await supabase
+                .from(CONFIG.table)
+                .select('id', { count: 'exact', head: true });
 
-  sfxDone();
-  updateStats();
-  document.getElementById('btnRestart').onclick = () => startQuiz(state.mode);
-  document.getElementById('btnMenu').onclick = renderModeSelect;
-  document.getElementById('btnHome').onclick = renderHome;
+            if (error) {
+                if (error.message.includes('does not exist') ||
+                    error.code === '42P01') {
+                    setInfo('info-table', 'ไม่พบตาราง', 'bad');
+                    log('error', `ไม่พบตาราง "${CONFIG.table}"`, error.message);
+                } else if (error.message.includes('permission')) {
+                    setInfo('info-table', 'พบตาราง (แต่ไม่มีสิทธิ์ select)', 'warn');
+                    log('warn', `ตาราง "${CONFIG.table}" มีอยู่ แต่ RLS ปิดการ select`, error.message);
+                } else {
+                    setInfo('info-table', 'error: ' + error.message, 'bad');
+                    log('error', 'ทดสอบตารางล้มเหลว', error);
+                }
+                return false;
+            }
+            setInfo('info-table', '✓ พร้อมใช้งาน', 'ok');
+            log('success', `ตาราง "${CONFIG.table}" พร้อมใช้งาน`);
+            return true;
+        } catch (e) {
+            setInfo('info-table', 'exception', 'bad');
+            log('error', 'exception: ' + e.message);
+            return false;
+        }
+    }
 
-  if (hasMissed){
-    document.getElementById('btnReview').onclick = () => {
-      state.queue = shuffle(state.missed.slice());
-      state.index = 0;
-      state.score = 0; state.correct = 0; state.wrong = 0;
-      state.streak = 0; state.bestStreak = 0; state.missed = [];
-      nextQuestion();
+    async function testRLSInsert() {
+        setInfo('info-rls', 'กำลังทดสอบ...', 'warn');
+        log('info', 'ทดสอบสิทธิ์ insert (จะลอง insert แล้วลบทิ้ง)...');
+        try {
+            // ลอง insert ข้อมูลทดสอบ
+            const { data, error } = await supabase
+                .from(CONFIG.table)
+                .insert([{ full_name: '__DEBUG_TEST__', avatar_url: '' }])
+                .select('id')
+                .single();
+
+            if (error) {
+                if (error.message.includes('row-level security') ||
+                    error.code === '42501') {
+                    setInfo('info-rls', 'RLS บล็อก insert', 'bad');
+                    log('error', 'RLS policy ไม่อนุญาตให้ anon insert', error.message);
+                } else if (error.code === 'PGRST204' || error.message.includes('column')) {
+                    setInfo('info-rls', 'คอลัมน์ไม่ตรง', 'bad');
+                    log('error', 'คอลัมน์ในตารางไม่ตรงกับที่คาด (ต้องมี full_name, avatar_url)', error.message);
+                } else {
+                    setInfo('info-rls', 'error: ' + error.message.slice(0, 40), 'bad');
+                    log('error', 'insert ล้มเหลว', error);
+                }
+                return false;
+            }
+
+            // ถ้า insert สำเร็จ ให้ลบทิ้ง
+            if (data && data.id) {
+                const { error: delErr } = await supabase
+                    .from(CONFIG.table)
+                    .delete()
+                    .eq('id', data.id);
+                if (delErr) {
+                    log('warn', `insert สำเร็จแต่ลบไม่สำเร็จ (id=${data.id})`, delErr.message);
+                } else {
+                    log('info', `ลบข้อมูลทดสอบ id=${data.id} เรียบร้อย`);
+                }
+            }
+
+            setInfo('info-rls', '✓ insert ได้', 'ok');
+            log('success', 'RLS อนุญาต insert ให้ anon');
+            return true;
+        } catch (e) {
+            setInfo('info-rls', 'exception', 'bad');
+            log('error', 'exception: ' + e.message);
+            return false;
+        }
+    }
+
+    async function runAllTests() {
+        if (!supabase && !initSupabase()) return;
+        log('info', '========== เริ่มการทดสอบทั้งหมด ==========');
+        const results = {
+            bucket: await testBucket(),
+            table: await testTable(),
+        };
+        // ทดสอบ RLS insert เฉพาะเมื่อตารางพร้อม
+        if (results.table) {
+            results.rls = await testRLSInsert();
+        } else {
+            setInfo('info-rls', 'ข้าม (ตารางไม่พร้อม)', 'warn');
+            log('warn', 'ข้ามการทดสอบ RLS เพราะตารางไม่พร้อม');
+        }
+        log('info', '========== จบการทดสอบ ==========', results);
+        return results;
+    }
+
+    document.getElementById('btn-run-tests').onclick = runAllTests;
+
+    // ================================================================
+    // CONFIG APPLY
+    // ================================================================
+    document.getElementById('btn-apply-config').onclick = () => {
+        CONFIG.url = document.getElementById('cfg-url').value.trim();
+        CONFIG.key = document.getElementById('cfg-key').value.trim();
+        CONFIG.bucket = document.getElementById('cfg-bucket').value.trim();
+        CONFIG.table = document.getElementById('cfg-table').value.trim();
+        log('info', 'บันทึก config ใหม่', CONFIG);
+        initSupabase();
+        runAllTests();
     };
-  }
-}
 
-/* =========================================================
-   9) คีย์บอร์ด + เริ่มต้น
-   ========================================================= */
-document.addEventListener('keydown', e => {
-  if (e.key !== 'Enter') return;
-  if (state.screen === 'spell' || state.screen === 'listen'){
-    const btn = document.getElementById('btnCheck');
-    if (btn){ e.preventDefault(); btn.click(); }
-  }
-});
+    // ================================================================
+    // FILE PREVIEW
+    // ================================================================
+    const fileInput = document.getElementById('avatarFile');
+    const previewDiv = document.getElementById('preview');
+    const previewImg = document.getElementById('preview-img');
 
-renderHome();
-</script>
+    fileInput.addEventListener('change', () => {
+        const file = fileInput.files[0];
+        if (file) {
+            log('info', `เลือกไฟล์: ${file.name} (${(file.size / 1024).toFixed(1)} KB, ${file.type})`);
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                previewImg.src = e.target.result;
+                previewDiv.classList.add('show');
+            };
+            reader.readAsDataURL(file);
+        } else {
+            previewDiv.classList.remove('show');
+        }
+    });
+
+    // ================================================================
+    // FORM SUBMIT
+    // ================================================================
+    const form = document.getElementById('profile-form');
+    const submitBtn = document.getElementById('submitBtn');
+    const resultDiv = document.getElementById('result');
+
+    document.getElementById('btn-reset').onclick = () => {
+        form.reset();
+        previewDiv.classList.remove('show');
+        resultDiv.classList.remove('show');
+        clearStatus();
+        log('info', 'รีเซ็ตฟอร์ม');
+    };
+
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        clearStatus();
+        resultDiv.classList.remove('show');
+
+        if (!supabase) {
+            showStatus('❌ Supabase ยังไม่พร้อม กรุณาตรวจสอบ Config', 'error');
+            return;
+        }
+
+        const fullName = document.getElementById('fullName').value.trim();
+        const file = fileInput.files[0];
+
+        // ---- Validation ----
+        if (!fullName) { showStatus('❌ กรุณากรอกชื่อ', 'error'); return; }
+        if (!file) { showStatus('❌ กรุณาเลือกรูป', 'error'); return; }
+        if (!file.type.startsWith('image/')) { showStatus('❌ ไฟล์ต้องเป็นรูปภาพ', 'error'); return; }
+        if (file.size > 5 * 1024 * 1024) { showStatus('❌ รูปต้องไม่เกิน 5 MB', 'error'); return; }
+
+        submitBtn.disabled = true;
+
+        try {
+            // ---- 1. Upload ----
+            const ext = file.name.split('.').pop().toLowerCase();
+            const fileName = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}.${ext}`;
+            const filePath = fileName;
+
+            showStatus('📤 กำลังอัปโหลดรูป...', 'info');
+            log('info', `อัปโหลดไฟล์: ${filePath} (${(file.size / 1024).toFixed(1)} KB)`);
+
+            const { data: uploadData, error: uploadError } = await supabase.storage
+                .from(CONFIG.bucket)
+                .upload(filePath, file, { cacheControl: '3600', upsert: false });
+
+            if (uploadError) {
+                log('error', 'อัปโหลดล้มเหลว', uploadError);
+                throw new Error(`อัปโหลดล้มเหลว: ${uploadError.message}`);
+            }
+            log('success', 'อัปโหลดสำเร็จ', uploadData);
+
+            // ---- 2. Get public URL ----
+            const { data: urlData } = supabase.storage
+                .from(CONFIG.bucket)
+                .getPublicUrl(filePath);
+            const publicURL = urlData.publicUrl;
+            log('info', 'Public URL: ' + publicURL);
+
+            // ---- 3. Insert ----
+            showStatus('💾 กำลังบันทึกข้อมูล...', 'info');
+            log('info', 'insert ลงตาราง', { full_name: fullName, avatar_url: publicURL });
+
+            const { data: insertData, error: insertError } = await supabase
+                .from(CONFIG.table)
+                .insert([{ full_name: fullName, avatar_url: publicURL }])
+                .select();
+
+            if (insertError) {
+                log('error', 'insert ล้มเหลว', insertError);
+                throw new Error(`บันทึกข้อมูลล้มเหลว: ${insertError.message}`);
+            }
+            log('success', 'insert สำเร็จ', insertData);
+
+            // ---- 4. Success ----
+            showStatus('✅ บันทึกประวัติสำเร็จ!', 'success');
+            resultDiv.innerHTML = `
+                <strong>ชื่อ:</strong> ${escapeHtml(fullName)}<br>
+                <strong>ลิงก์รูป:</strong> <a href="${publicURL}" target="_blank" rel="noopener">เปิดดู</a><br>
+                <img src="${publicURL}" alt="avatar">
+            `;
+            resultDiv.classList.add('show');
+
+            form.reset();
+            previewDiv.classList.remove('show');
+
+        } catch (error) {
+            log('error', error.message);
+            showStatus('❌ ' + error.message, 'error');
+        } finally {
+            submitBtn.disabled = false;
+        }
+    });
+
+    // ================================================================
+    // BOOT
+    // ================================================================
+    window.addEventListener('DOMContentLoaded', async () => {
+        log('info', '🚀 เริ่มต้นแอปพลิเคชัน');
+        log('info', `User Agent: ${navigator.userAgent}`);
+        log('info', `Page URL: ${location.href}`);
+
+        // รอ SDK โหลด
+        let tries = 0;
+        while (typeof window.supabase === 'undefined' && tries < 20) {
+            await new Promise(r => setTimeout(r, 100));
+            tries++;
+        }
+
+        if (initSupabase()) {
+            log('info', 'เริ่มทดสอบอัตโนมัติ...');
+            await runAllTests();
+        }
+    });
+    </script>
 </body>
 </html>
