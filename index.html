@@ -1,713 +1,1291 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ฟอร์มประวัติส่วนตัว - Supabase (Debug Edition)</title>
-    <style>
-        * { box-sizing: border-box; }
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-            max-width: 780px;
-            margin: 2rem auto;
-            padding: 0 1rem;
-            color: #1f2937;
-            background: #f9fafb;
-        }
-        h1 { font-size: 1.5rem; margin-bottom: 0.5rem; }
-        .subtitle { color: #6b7280; font-size: 0.9rem; margin-bottom: 1.5rem; }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>สร้างประวัติส่วนตัว — Profile Builder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   DESIGN TOKENS
+   ============================================================ */
+:root {
+  --font: 'IBM Plex Sans Thai', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 
-        .card {
-            background: #fff;
-            border: 1px solid #e5e7eb;
-            border-radius: 10px;
-            padding: 1.25rem;
-            margin-bottom: 1rem;
-            box-shadow: 0 1px 2px rgba(0,0,0,0.03);
-        }
-        .card h2 {
-            font-size: 1rem;
-            margin: 0 0 1rem 0;
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-        }
+  --color-bg: #f6f7fb;
+  --color-surface: #ffffff;
+  --color-surface-alt: #fafbfc;
+  --color-border: #e5e7eb;
+  --color-border-strong: #d1d5db;
 
-        .form-group { margin-bottom: 1rem; }
-        label { display: block; margin-bottom: 0.4rem; font-weight: 600; font-size: 0.9rem; }
-        input[type="text"], input[type="file"] {
-            width: 100%;
-            padding: 0.6rem;
-            border: 1px solid #d1d5db;
-            border-radius: 6px;
-            font-size: 0.95rem;
-            background: #fff;
-        }
-        input[type="file"] { padding: 0.4rem; }
+  --color-text: #0f172a;
+  --color-text-muted: #64748b;
+  --color-text-subtle: #94a3b8;
 
-        button {
-            background-color: #3ecf8e;
-            color: #fff;
-            padding: 0.7rem 1.5rem;
-            border: none;
-            border-radius: 6px;
-            cursor: pointer;
-            font-size: 0.95rem;
-            font-weight: 600;
-            transition: background-color 0.15s;
-        }
-        button:hover:not(:disabled) { background-color: #34b37b; }
-        button:disabled { background-color: #9ca3af; cursor: not-allowed; }
-        button.secondary {
-            background-color: #fff;
-            color: #374151;
-            border: 1px solid #d1d5db;
-        }
-        button.secondary:hover:not(:disabled) { background-color: #f3f4f6; }
-        button.danger {
-            background-color: #ef4444;
-        }
-        button.danger:hover:not(:disabled) { background-color: #dc2626; }
+  --color-primary: #4f46e5;
+  --color-primary-hover: #4338ca;
+  --color-primary-soft: #eef2ff;
+  --color-primary-ring: rgba(79, 70, 229, 0.15);
 
-        .btn-row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+  --color-success: #10b981;
+  --color-success-soft: #d1fae5;
+  --color-error: #ef4444;
+  --color-error-soft: #fee2e2;
+  --color-warning: #f59e0b;
+  --color-warning-soft: #fef3c7;
 
-        #status {
-            margin-top: 1rem;
-            padding: 0.75rem 1rem;
-            border-radius: 6px;
-            font-size: 0.9rem;
-            display: none;
-        }
-        #status.show { display: block; }
-        #status.success { background-color: #d4edda; color: #155724; }
-        #status.error { background-color: #f8d7da; color: #721c24; }
-        #status.info { background-color: #d1ecf1; color: #0c5460; }
-        #status.warning { background-color: #fff3cd; color: #856404; }
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
 
-        #preview { margin-top: 1rem; display: none; text-align: center; }
-        #preview.show { display: block; }
-        #preview img {
-            max-width: 150px; max-height: 150px;
-            border-radius: 50%; object-fit: cover;
-            border: 3px solid #3ecf8e;
-        }
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-md: 0 1px 3px rgba(15, 23, 42, 0.06), 0 4px 12px rgba(15, 23, 42, 0.04);
+  --shadow-lg: 0 4px 6px rgba(15, 23, 42, 0.05), 0 12px 32px rgba(15, 23, 42, 0.08);
 
-        #result {
-            margin-top: 1.5rem;
-            padding: 1rem;
-            background-color: #f9fafb;
-            border: 1px solid #e5e7eb;
-            border-radius: 6px;
-            display: none;
-            font-size: 0.9rem;
-        }
-        #result.show { display: block; }
-        #result img {
-            max-width: 100px; max-height: 100px;
-            border-radius: 50%; object-fit: cover;
-            margin-top: 0.5rem; display: block;
-        }
+  --transition: 180ms cubic-bezier(0.4, 0, 0.2, 1);
+}
 
-        /* ===== Debug Panel ===== */
-        .debug-panel {
-            background: #0f172a;
-            color: #e2e8f0;
-            border-radius: 10px;
-            padding: 1rem;
-            font-family: ui-monospace, "SF Mono", Menlo, monospace;
-            font-size: 0.8rem;
-            margin-bottom: 1rem;
-        }
-        .debug-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 0.75rem;
-            padding-bottom: 0.75rem;
-            border-bottom: 1px solid #1e293b;
-        }
-        .debug-header h2 {
-            font-size: 0.85rem;
-            margin: 0;
-            color: #94a3b8;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-        }
-        .debug-header .actions { display: flex; gap: 0.5rem; }
-        .debug-header button {
-            background: #1e293b;
-            color: #cbd5e1;
-            border: 1px solid #334155;
-            padding: 0.3rem 0.6rem;
-            font-size: 0.7rem;
-            border-radius: 4px;
-            cursor: pointer;
-        }
-        .debug-header button:hover { background: #334155; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
 
-        .debug-info {
-            margin-bottom: 0.75rem;
-            font-size: 0.75rem;
-            line-height: 1.5;
-        }
-        .debug-info .row {
-            display: flex;
-            padding: 0.25rem 0;
-            border-bottom: 1px dashed #1e293b;
-        }
-        .debug-info .row:last-child { border-bottom: none; }
-        .debug-info .label {
-            color: #64748b;
-            min-width: 120px;
-            flex-shrink: 0;
-        }
-        .debug-info .value { color: #e2e8f0; word-break: break-all; }
-        .debug-info .value.ok { color: #4ade80; }
-        .debug-info .value.bad { color: #f87171; }
-        .debug-info .value.warn { color: #fbbf24; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  font-family: var(--font);
+  background: var(--color-bg);
+  color: var(--color-text);
+  line-height: 1.55;
+  font-size: 15px;
+  min-height: 100vh;
+  padding: 32px 16px 64px;
+  -webkit-font-smoothing: antialiased;
+}
 
-        .debug-logs {
-            background: #020617;
-            border: 1px solid #1e293b;
-            border-radius: 6px;
-            padding: 0.75rem;
-            max-height: 300px;
-            overflow-y: auto;
-            font-size: 0.75rem;
-            line-height: 1.6;
-        }
-        .log-entry { display: flex; gap: 0.5rem; padding: 0.15rem 0; }
-        .log-time { color: #475569; flex-shrink: 0; }
-        .log-level {
-            flex-shrink: 0;
-            min-width: 50px;
-            font-weight: 600;
-        }
-        .log-level.info { color: #60a5fa; }
-        .log-level.success { color: #4ade80; }
-        .log-level.warn { color: #fbbf24; }
-        .log-level.error { color: #f87171; }
-        .log-msg { color: #e2e8f0; word-break: break-word; }
-        .log-data {
-            color: #94a3b8;
-            margin-top: 0.15rem;
-            padding-left: 0.5rem;
-            border-left: 2px solid #334155;
-            font-size: 0.7rem;
-            white-space: pre-wrap;
-        }
+/* ============================================================
+   LAYOUT
+   ============================================================ */
+.app { max-width: 720px; margin: 0 auto; }
 
-        .badge {
-            display: inline-block;
-            padding: 0.15rem 0.5rem;
-            border-radius: 9999px;
-            font-size: 0.7rem;
-            font-weight: 600;
-        }
-        .badge.ok { background: #dcfce7; color: #166534; }
-        .badge.bad { background: #fee2e2; color: #991b1b; }
-        .badge.warn { background: #fef3c7; color: #92400e; }
-        .badge.loading { background: #dbeafe; color: #1e40af; }
+.header {
+  text-align: center;
+  margin-bottom: 32px;
+}
+.header .logo {
+  width: 56px; height: 56px;
+  margin: 0 auto 12px;
+  background: linear-gradient(135deg, var(--color-primary) 0%, #8b5cf6 100%);
+  border-radius: var(--radius-lg);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 28px;
+  box-shadow: var(--shadow-md);
+}
+.header h1 {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin-bottom: 4px;
+}
+.header p { color: var(--color-text-muted); font-size: 14px; }
 
-        details summary {
-            cursor: pointer;
-            font-size: 0.85rem;
-            color: #6b7280;
-            padding: 0.25rem 0;
-        }
-        details[open] summary { margin-bottom: 0.5rem; }
-    </style>
+/* ============================================================
+   STEPPER
+   ============================================================ */
+.stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  padding: 20px 24px;
+  margin-bottom: 24px;
+  box-shadow: var(--shadow-sm);
+}
+.step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.step-dot {
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  background: var(--color-surface-alt);
+  border: 2px solid var(--color-border);
+  color: var(--color-text-subtle);
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 600;
+  font-size: 14px;
+  transition: var(--transition);
+}
+.step-label {
+  font-size: 12px;
+  color: var(--color-text-subtle);
+  font-weight: 500;
+  transition: var(--transition);
+}
+.step.active .step-dot {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: #fff;
+  box-shadow: 0 0 0 4px var(--color-primary-ring);
+}
+.step.active .step-label { color: var(--color-primary); font-weight: 600; }
+.step.completed .step-dot {
+  background: var(--color-success);
+  border-color: var(--color-success);
+  color: #fff;
+}
+.step.completed .step-label { color: var(--color-success); }
+.step-line {
+  flex: 1;
+  height: 2px;
+  background: var(--color-border);
+  margin: 0 8px;
+  margin-bottom: 22px;
+  border-radius: 2px;
+  transition: var(--transition);
+}
+.step-line.completed { background: var(--color-success); }
+
+/* ============================================================
+   CARD
+   ============================================================ */
+.card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-md);
+  padding: 32px;
+  margin-bottom: 24px;
+  overflow: hidden;
+}
+
+.step-panel {
+  display: none;
+  animation: fadeUp 300ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.step-panel.active { display: block; }
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.step-panel h2 {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  margin-bottom: 4px;
+}
+.step-panel .muted {
+  color: var(--color-text-muted);
+  font-size: 14px;
+  margin-bottom: 24px;
+}
+
+/* ============================================================
+   FORM FIELDS
+   ============================================================ */
+.field { margin-bottom: 20px; }
+.field label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text);
+  margin-bottom: 6px;
+}
+.field input[type="text"] {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1.5px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  font-family: inherit;
+  font-size: 15px;
+  color: var(--color-text);
+  transition: var(--transition);
+  background: var(--color-surface);
+}
+.field input[type="text"]:hover { border-color: #9ca3af; }
+.field input[type="text"]:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 4px var(--color-primary-ring);
+}
+.field input.invalid { border-color: var(--color-error); }
+.field input.invalid:focus { box-shadow: 0 0 0 4px var(--color-error-soft); }
+
+.field-error {
+  color: var(--color-error);
+  font-size: 13px;
+  margin-top: 6px;
+  display: none;
+  align-items: center;
+  gap: 4px;
+}
+.field-error.show { display: flex; }
+.field-error::before { content: "⚠"; font-size: 12px; }
+
+/* ============================================================
+   DROPZONE
+   ============================================================ */
+.dropzone {
+  position: relative;
+  border: 2px dashed var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-alt);
+  transition: var(--transition);
+  cursor: pointer;
+  overflow: hidden;
+  min-height: 220px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 8px;
+}
+.dropzone:hover { border-color: var(--color-primary); background: var(--color-primary-soft); }
+.dropzone.dragover {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+  transform: scale(1.005);
+}
+.dropzone.invalid { border-color: var(--color-error); background: var(--color-error-soft); }
+
+.dropzone-empty {
+  text-align: center;
+  padding: 32px 24px;
+  pointer-events: none;
+}
+.dropzone-icon {
+  font-size: 40px;
+  margin-bottom: 12px;
+  opacity: 0.7;
+}
+.dropzone-text {
+  font-size: 15px;
+  color: var(--color-text);
+  margin-bottom: 6px;
+}
+.dropzone-text strong { color: var(--color-primary); }
+.dropzone-hint {
+  font-size: 12px;
+  color: var(--color-text-subtle);
+}
+
+.dropzone-preview {
+  display: none;
+  width: 100%;
+  height: 100%;
+  position: relative;
+}
+.dropzone-preview.show { display: block; }
+.dropzone-preview img {
+  width: 100%;
+  height: 220px;
+  object-fit: cover;
+  display: block;
+}
+.dropzone-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0,0,0,0);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: var(--transition);
+  opacity: 0;
+}
+.dropzone-preview:hover .dropzone-overlay {
+  background: rgba(0,0,0,0.4);
+  opacity: 1;
+}
+
+/* ============================================================
+   BUTTONS
+   ============================================================ */
+.actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 28px;
+}
+.actions-center { justify-content: center; }
+.actions .btn { flex: 1; }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 12px 20px;
+  border-radius: var(--radius-md);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  border: 1.5px solid transparent;
+  cursor: pointer;
+  transition: var(--transition);
+  text-decoration: none;
+  white-space: nowrap;
+  min-height: 44px;
+}
+.btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.btn-primary {
+  background: var(--color-primary);
+  color: #fff;
+  border-color: var(--color-primary);
+  box-shadow: 0 1px 2px rgba(79, 70, 229, 0.2);
+}
+.btn-primary:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+  border-color: var(--color-primary-hover);
+  box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
+}
+
+.btn-secondary {
+  background: var(--color-surface);
+  color: var(--color-text);
+  border-color: var(--color-border-strong);
+}
+.btn-secondary:hover:not(:disabled) {
+  background: var(--color-surface-alt);
+  border-color: #9ca3af;
+}
+
+.btn-light {
+  background: #fff;
+  color: var(--color-text);
+  border-color: #fff;
+  box-shadow: var(--shadow-md);
+}
+.btn-light:hover:not(:disabled) { background: #f3f4f6; }
+
+.btn-sm {
+  padding: 8px 14px;
+  font-size: 13px;
+  min-height: 36px;
+}
+
+.spinner {
+  display: inline-block;
+  width: 14px; height: 14px;
+  border: 2px solid rgba(255,255,255,0.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ============================================================
+   REVIEW CARD
+   ============================================================ */
+.review-card {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 20px;
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  margin-bottom: 20px;
+}
+.review-img {
+  width: 88px; height: 88px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 3px solid var(--color-surface);
+  box-shadow: var(--shadow-md);
+  flex-shrink: 0;
+  background: var(--color-border);
+}
+.review-label {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-subtle);
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+.review-value {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+/* ============================================================
+   SUCCESS SCREEN
+   ============================================================ */
+.success { text-align: center; padding: 8px 0; }
+.success-icon {
+  width: 80px; height: 80px;
+  margin: 0 auto 20px;
+  background: var(--color-success);
+  color: #fff;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 42px;
+  font-weight: 700;
+  box-shadow: 0 0 0 12px var(--color-success-soft);
+  animation: pop 500ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes pop {
+  0% { transform: scale(0); opacity: 0; }
+  60% { transform: scale(1.1); }
+  100% { transform: scale(1); opacity: 1; }
+}
+.success h2 { font-size: 22px; margin-bottom: 4px; }
+.success .muted {
+  color: var(--color-text-muted);
+  margin-bottom: 24px;
+  font-size: 14px;
+}
+.success-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  margin-bottom: 24px;
+  text-align: left;
+  max-width: 360px;
+  margin-left: auto;
+  margin-right: auto;
+}
+.success-img {
+  width: 56px; height: 56px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+/* ============================================================
+   RECENT PROFILES
+   ============================================================ */
+.section {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-sm);
+  padding: 24px;
+  margin-bottom: 24px;
+}
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+.section-header h2 { font-size: 16px; font-weight: 700; }
+
+.profiles-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 12px;
+}
+.profile-card {
+  text-align: center;
+  padding: 16px 12px;
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  transition: var(--transition);
+}
+.profile-card:hover {
+  border-color: var(--color-primary);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+.profile-card img {
+  width: 64px; height: 64px;
+  border-radius: 50%;
+  object-fit: cover;
+  margin-bottom: 8px;
+  border: 2px solid var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  background: var(--color-border);
+}
+.profile-card .name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.profile-card .date {
+  font-size: 11px;
+  color: var(--color-text-subtle);
+  margin-top: 2px;
+}
+.empty-state {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 32px 16px;
+  color: var(--color-text-muted);
+  font-size: 14px;
+}
+
+/* ============================================================
+   TOAST (error/status)
+   ============================================================ */
+.toast {
+  position: fixed;
+  top: 24px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-120%);
+  background: var(--color-error);
+  color: #fff;
+  padding: 12px 20px;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  font-size: 14px;
+  font-weight: 500;
+  z-index: 1000;
+  transition: transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  max-width: calc(100% - 32px);
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+.toast.success { background: var(--color-success); }
+
+/* ============================================================
+   DEBUG PANEL
+   ============================================================ */
+.debug {
+  background: #0f172a;
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  color: #e2e8f0;
+  font-size: 13px;
+}
+.debug summary {
+  padding: 16px 24px;
+  cursor: pointer;
+  font-weight: 600;
+  user-select: none;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.debug summary::-webkit-details-marker { display: none; }
+.debug summary::after {
+  content: "▸";
+  transition: transform var(--transition);
+}
+.debug[open] summary::after { transform: rotate(90deg); }
+.debug-content { padding: 0 24px 24px; }
+
+.debug-section { margin-bottom: 16px; }
+.debug-section-title {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #64748b;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.debug-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: #1e293b;
+  border-radius: var(--radius-sm);
+  margin-bottom: 6px;
+  font-family: 'SF Mono', Menlo, monospace;
+  font-size: 12px;
+}
+.debug-row .label { color: #94a3b8; min-width: 110px; flex-shrink: 0; }
+.debug-row .value { color: #e2e8f0; word-break: break-all; flex: 1; }
+.debug-row .status { flex-shrink: 0; font-size: 11px; padding: 2px 8px; border-radius: 999px; font-weight: 600; }
+.status.ok { background: rgba(16, 185, 129, 0.2); color: #34d399; }
+.status.bad { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+.status.warn { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+.status.loading { background: rgba(59, 130, 246, 0.2); color: #60a5fa; }
+
+.debug-logs {
+  background: #020617;
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  max-height: 240px;
+  overflow-y: auto;
+  font-family: 'SF Mono', Menlo, monospace;
+  font-size: 11px;
+  line-height: 1.7;
+}
+.log-entry { display: flex; gap: 8px; padding: 1px 0; }
+.log-time { color: #475569; flex-shrink: 0; }
+.log-level { flex-shrink: 0; min-width: 44px; font-weight: 600; }
+.log-level.info { color: #60a5fa; }
+.log-level.success { color: #34d399; }
+.log-level.warn { color: #fbbf24; }
+.log-level.error { color: #f87171; }
+.log-msg { color: #e2e8f0; word-break: break-word; }
+
+.debug-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.debug-actions button {
+  background: #1e293b;
+  color: #cbd5e1;
+  border: 1px solid #334155;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: var(--transition);
+}
+.debug-actions button:hover { background: #334155; color: #fff; }
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width: 600px) {
+  body { padding: 20px 12px 40px; }
+  .card { padding: 24px 20px; }
+  .stepper { padding: 16px 12px; }
+  .step-label { font-size: 10px; }
+  .step-dot { width: 30px; height: 30px; font-size: 12px; }
+  .step-line { margin-bottom: 18px; }
+  .actions { flex-direction: column-reverse; }
+  .review-card { flex-direction: column; text-align: center; }
+  .header h1 { font-size: 20px; }
+  .profiles-grid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+}
+</style>
 </head>
 <body>
 
-    <h1>📝 สร้างประวัติส่วนตัว</h1>
-    <p class="subtitle">เวอร์ชัน Debug — ตรวจสอบปัญหาการเชื่อมต่อได้ทันที</p>
+<div class="app">
 
-    <!-- ===================== DEBUG PANEL ===================== -->
-    <div class="debug-panel">
-        <div class="debug-header">
-            <h2>🔍 Debug Panel</h2>
-            <div class="actions">
-                <button id="btn-run-tests">รันการทดสอบ</button>
-                <button id="btn-clear-logs">ล้าง Log</button>
-            </div>
+  <!-- ============ HEADER ============ -->
+  <header class="header">
+    <div class="logo">👤</div>
+    <h1>สร้างประวัติส่วนตัว</h1>
+    <p>กรอกข้อมูลและอัปโหลดรูปภาพของคุณ</p>
+  </header>
+
+  <!-- ============ STEPPER ============ -->
+  <nav class="stepper" aria-label="ขั้นตอน">
+    <div class="step active" data-step="1">
+      <div class="step-dot">1</div>
+      <div class="step-label">ข้อมูล</div>
+    </div>
+    <div class="step-line" data-line="1"></div>
+    <div class="step" data-step="2">
+      <div class="step-dot">2</div>
+      <div class="step-label">รูปภาพ</div>
+    </div>
+    <div class="step-line" data-line="2"></div>
+    <div class="step" data-step="3">
+      <div class="step-dot">3</div>
+      <div class="step-label">ยืนยัน</div>
+    </div>
+    <div class="step-line" data-line="3"></div>
+    <div class="step" data-step="4">
+      <div class="step-dot">4</div>
+      <div class="step-label">สำเร็จ</div>
+    </div>
+  </nav>
+
+  <!-- ============ FORM CARD ============ -->
+  <div class="card">
+
+    <!-- -------- STEP 1: ชื่อ -------- -->
+    <div class="step-panel active" data-panel="1">
+      <h2>ข้อมูลส่วนตัว</h2>
+      <p class="muted">กรอกชื่อ-นามสกุลจริงของคุณ</p>
+
+      <div class="field">
+        <label for="fullName">ชื่อ-นามสกุล</label>
+        <input type="text" id="fullName" placeholder="เช่น สมชาย ใจดี" autocomplete="name" maxlength="100">
+        <div class="field-error" id="nameError">กรุณากรอกชื่อ-นามสกุล</div>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="btn btn-primary" id="btnToStep2">ถัดไป →</button>
+      </div>
+    </div>
+
+    <!-- -------- STEP 2: รูปภาพ -------- -->
+    <div class="step-panel" data-panel="2">
+      <h2>รูปโปรไฟล์</h2>
+      <p class="muted">อัปโหลดรูปภาพของคุณ (ไม่เกิน 5 MB)</p>
+
+      <div class="dropzone" id="dropzone">
+        <input type="file" id="avatarFile" accept="image/*" hidden>
+
+        <div class="dropzone-empty" id="dropzoneEmpty">
+          <div class="dropzone-icon">📷</div>
+          <div class="dropzone-text">
+            <strong>คลิกเพื่อเลือกไฟล์</strong> หรือลากไฟล์มาวางที่นี่
+          </div>
+          <div class="dropzone-hint">PNG, JPG, WEBP • สูงสุด 5 MB</div>
         </div>
 
-        <div class="debug-info" id="debug-info">
-            <div class="row">
-                <div class="label">Supabase URL</div>
-                <div class="value" id="info-url">—</div>
-            </div>
-            <div class="row">
-                <div class="label">API Key</div>
-                <div class="value" id="info-key">—</div>
-            </div>
-            <div class="row">
-                <div class="label">SDK พร้อม?</div>
-                <div class="value" id="info-sdk">—</div>
-            </div>
-            <div class="row">
-                <div class="label">Client</div>
-                <div class="value" id="info-client">—</div>
-            </div>
-            <div class="row">
-                <div class="label">Bucket `avatars`</div>
-                <div class="value" id="info-bucket">—</div>
-            </div>
-            <div class="row">
-                <div class="label">ตาราง `profiles`</div>
-                <div class="value" id="info-table">—</div>
-            </div>
-            <div class="row">
-                <div class="label">RLS insert</div>
-                <div class="value" id="info-rls">—</div>
-            </div>
+        <div class="dropzone-preview" id="dropzonePreview">
+          <img id="previewImg" alt="ตัวอย่างรูป">
+          <div class="dropzone-overlay">
+            <button type="button" class="btn btn-sm btn-light" id="btnChangeFile">🔄 เปลี่ยนรูป</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="field-error" id="fileError">กรุณาเลือกไฟล์รูปภาพ</div>
+
+      <div class="actions">
+        <button type="button" class="btn btn-secondary" id="btnBackTo1">← ย้อนกลับ</button>
+        <button type="button" class="btn btn-primary" id="btnToStep3">ถัดไป →</button>
+      </div>
+    </div>
+
+    <!-- -------- STEP 3: ตรวจสอบ -------- -->
+    <div class="step-panel" data-panel="3">
+      <h2>ตรวจสอบข้อมูล</h2>
+      <p class="muted">ตรวจสอบให้แน่ใจก่อนบันทึก</p>
+
+      <div class="review-card">
+        <img id="reviewImg" class="review-img" alt="รูปที่จะบันทึก">
+        <div>
+          <div class="review-label">ชื่อ-นามสกุล</div>
+          <div class="review-value" id="reviewName">—</div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="btn btn-secondary" id="btnBackTo2">← ย้อนกลับ</button>
+        <button type="button" class="btn btn-primary" id="btnSubmit">
+          <span>💾 บันทึกประวัติ</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- -------- STEP 4: สำเร็จ -------- -->
+    <div class="step-panel" data-panel="4">
+      <div class="success">
+        <div class="success-icon">✓</div>
+        <h2>บันทึกสำเร็จ!</h2>
+        <p class="muted">ประวัติส่วนตัวของคุณถูกบันทึกเรียบร้อย</p>
+
+        <div class="success-card">
+          <img id="successImg" class="success-img" alt="รูปโปรไฟล์">
+          <div>
+            <div class="review-label">ชื่อ-นามสกุล</div>
+            <div class="review-value" id="successName">—</div>
+          </div>
         </div>
 
-        <div class="debug-logs" id="debug-logs"></div>
+        <div class="actions actions-center">
+          <button type="button" class="btn btn-secondary" id="btnNew">+ สร้างใหม่</button>
+          <a class="btn btn-primary" id="btnViewPhoto" target="_blank" rel="noopener">ดูรูปภาพ →</a>
+        </div>
+      </div>
     </div>
 
-    <!-- ===================== FORM ===================== -->
-    <div class="card">
-        <h2>📄 ฟอร์มประวัติส่วนตัว</h2>
-        <form id="profile-form">
-            <div class="form-group">
-                <label for="fullName">ชื่อ-นามสกุล</label>
-                <input type="text" id="fullName" name="fullName" required placeholder="เช่น สมชาย ใจดี">
-            </div>
+  </div>
 
-            <div class="form-group">
-                <label for="avatarFile">รูปภาพส่วนตัว (ไม่เกิน 5 MB)</label>
-                <input type="file" id="avatarFile" name="avatar" accept="image/*" required>
-            </div>
-
-            <div id="preview">
-                <img id="preview-img" alt="Preview">
-            </div>
-
-            <div class="btn-row" style="margin-top: 1rem;">
-                <button type="submit" id="submitBtn" style="flex: 1;">💾 บันทึกประวัติ</button>
-                <button type="button" class="secondary" id="btn-reset">↺ รีเซ็ต</button>
-            </div>
-        </form>
-
-        <div id="status"></div>
-        <div id="result"></div>
+  <!-- ============ RECENT PROFILES ============ -->
+  <section class="section">
+    <div class="section-header">
+      <h2>รายชื่อล่าสุด</h2>
+      <button type="button" class="btn btn-sm btn-secondary" id="btnRefresh">↻ รีเฟรช</button>
     </div>
-
-    <!-- ===================== CONFIG (collapsible) ===================== -->
-    <div class="card">
-        <details>
-            <summary>⚙️ การตั้งค่า (Config) — คลิกเพื่อดู</summary>
-            <div class="form-group" style="margin-top: 0.75rem;">
-                <label for="cfg-url">Supabase URL</label>
-                <input type="text" id="cfg-url" value="https://pjuxtvkyeawikhyzqyzo.supabase.co">
-            </div>
-            <div class="form-group">
-                <label for="cfg-key">Publishable Key</label>
-                <input type="text" id="cfg-key" value="sb_publishable_ENX1xfOAt8vUH0WwmRgyWg_7IwQdZCi">
-            </div>
-            <div class="form-group">
-                <label for="cfg-bucket">ชื่อ Bucket</label>
-                <input type="text" id="cfg-bucket" value="avatars">
-            </div>
-            <div class="form-group">
-                <label for="cfg-table">ชื่อตาราง</label>
-                <input type="text" id="cfg-table" value="profiles">
-            </div>
-            <button type="button" class="secondary" id="btn-apply-config">บันทึกการตั้งค่า &amp; ทดสอบใหม่</button>
-        </details>
+    <div class="profiles-grid" id="profilesGrid">
+      <div class="empty-state">กำลังโหลด...</div>
     </div>
+  </section>
 
-    <!-- ===================== SDK ===================== -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script>
-    // ================================================================
-    // DEBUG LOGGER
-    // ================================================================
-    const logsEl = document.getElementById('debug-logs');
-    function log(level, msg, data) {
-        const time = new Date().toLocaleTimeString('th-TH', { hour12: false });
-        const entry = document.createElement('div');
-        entry.className = 'log-entry';
-        entry.innerHTML = `
-            <span class="log-time">${time}</span>
-            <span class="log-level ${level}">${level.toUpperCase()}</span>
-            <span class="log-msg"></span>
-        `;
-        entry.querySelector('.log-msg').textContent = msg;
-        if (data !== undefined) {
-            const dataEl = document.createElement('div');
-            dataEl.className = 'log-data';
-            dataEl.textContent = typeof data === 'string' ? data : JSON.stringify(data, null, 2);
-            entry.querySelector('.log-msg').appendChild(dataEl);
-        }
-        logsEl.appendChild(entry);
-        logsEl.scrollTop = logsEl.scrollHeight;
-        // mirror to console
-        const fn = level === 'error' ? console.error : level === 'warn' ? console.warn : console.log;
-        fn(`[${level}]`, msg, data ?? '');
+  <!-- ============ DEBUG PANEL ============ -->
+  <details class="debug">
+    <summary>🔍 Debug Panel</summary>
+    <div class="debug-content">
+      <div class="debug-section">
+        <div class="debug-section-title">การเชื่อมต่อ</div>
+        <div id="debugStatus"></div>
+      </div>
+      <div class="debug-section">
+        <div class="debug-section-title">Log</div>
+        <div class="debug-logs" id="debugLogs"></div>
+      </div>
+      <div class="debug-actions">
+        <button type="button" id="btnRunTests">รันการทดสอบ</button>
+        <button type="button" id="btnClearLogs">ล้าง Log</button>
+      </div>
+    </div>
+  </details>
+
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- SDK -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+/* ============================================================
+   CONFIG
+   ============================================================ */
+const CONFIG = {
+  url: 'https://pjuxtvkyeawikhyzqyzo.supabase.co',
+  key: 'sb_publishable_ENX1xfOAt8vUH0WwmRgyWg_7IwQdZCi',
+  bucket: 'avatars',
+  table: 'profiles',
+};
+
+const state = {
+  step: 1,
+  fullName: '',
+  file: null,
+  filePreviewUrl: null,
+  submitted: false,
+};
+
+let supabase = null;
+
+/* ============================================================
+   DOM REFS
+   ============================================================ */
+const $ = (id) => document.getElementById(id);
+const fullNameInput = $('fullName');
+const fileInput = $('avatarFile');
+const dropzone = $('dropzone');
+const previewImg = $('previewImg');
+const dropzoneEmpty = $('dropzoneEmpty');
+const dropzonePreview = $('dropzonePreview');
+const nameError = $('nameError');
+const fileError = $('fileError');
+const toast = $('toast');
+
+/* ============================================================
+   STEP NAVIGATION
+   ============================================================ */
+function goToStep(n) {
+  state.step = n;
+  // panels
+  document.querySelectorAll('.step-panel').forEach(p => p.classList.remove('active'));
+  document.querySelector(`[data-panel="${n}"]`).classList.add('active');
+
+  // stepper
+  document.querySelectorAll('.step').forEach(s => {
+    const sn = parseInt(s.dataset.step, 10);
+    s.classList.toggle('active', sn === n);
+    s.classList.toggle('completed', sn < n);
+  });
+  document.querySelectorAll('.step-line').forEach(l => {
+    const ln = parseInt(l.dataset.line, 10);
+    l.classList.toggle('completed', ln < n);
+  });
+
+  // focus first input when entering step 1
+  if (n === 1) setTimeout(() => fullNameInput.focus(), 100);
+}
+
+/* ============================================================
+   VALIDATION
+   ============================================================ */
+function validateName() {
+  const v = fullNameInput.value.trim();
+  if (!v) {
+    fullNameInput.classList.add('invalid');
+    nameError.classList.add('show');
+    return false;
+  }
+  fullNameInput.classList.remove('invalid');
+  nameError.classList.remove('show');
+  state.fullName = v;
+  return true;
+}
+
+function validateFile() {
+  if (!state.file) {
+    dropzone.classList.add('invalid');
+    fileError.classList.add('show');
+    return false;
+  }
+  dropzone.classList.remove('invalid');
+  fileError.classList.remove('show');
+  return true;
+}
+
+/* ============================================================
+   FILE HANDLING
+   ============================================================ */
+function handleFile(file) {
+  if (!file) return;
+
+  if (!file.type.startsWith('image/')) {
+    showToast('ไฟล์ต้องเป็นรูปภาพเท่านั้น');
+    return;
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    showToast('รูปภาพต้องมีขนาดไม่เกิน 5 MB');
+    return;
+  }
+
+  // revoke previous preview URL
+  if (state.filePreviewUrl) URL.revokeObjectURL(state.filePreviewUrl);
+
+  state.file = file;
+  state.filePreviewUrl = URL.createObjectURL(file);
+
+  previewImg.src = state.filePreviewUrl;
+  dropzoneEmpty.style.display = 'none';
+  dropzonePreview.classList.add('show');
+  dropzone.classList.remove('invalid');
+  fileError.classList.remove('show');
+
+  log('info', `เลือกไฟล์: ${file.name} (${(file.size / 1024).toFixed(1)} KB)`);
+}
+
+dropzone.addEventListener('click', (e) => {
+  if (e.target.closest('#btnChangeFile')) return;
+  fileInput.click();
+});
+
+fileInput.addEventListener('change', () => {
+  if (fileInput.files[0]) handleFile(fileInput.files[0]);
+});
+
+$('btnChangeFile').addEventListener('click', (e) => {
+  e.stopPropagation();
+  fileInput.click();
+});
+
+// Drag & drop
+['dragenter', 'dragover'].forEach(evt => {
+  dropzone.addEventListener(evt, (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    dropzone.classList.add('dragover');
+  });
+});
+['dragleave', 'drop'].forEach(evt => {
+  dropzone.addEventListener(evt, (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    dropzone.classList.remove('dragover');
+  });
+});
+dropzone.addEventListener('drop', (e) => {
+  const file = e.dataTransfer.files[0];
+  if (file) handleFile(file);
+});
+
+/* ============================================================
+   STEP BUTTONS
+   ============================================================ */
+$('btnToStep2').addEventListener('click', () => {
+  if (validateName()) goToStep(2);
+});
+
+$('btnBackTo1').addEventListener('click', () => goToStep(1));
+
+$('btnToStep3').addEventListener('click', () => {
+  if (!validateFile()) return;
+  // populate review
+  $('reviewImg').src = state.filePreviewUrl;
+  $('reviewName').textContent = state.fullName;
+  goToStep(3);
+});
+
+$('btnBackTo2').addEventListener('click', () => goToStep(2));
+
+$('btnNew').addEventListener('click', () => {
+  // reset form
+  fullNameInput.value = '';
+  state.fullName = '';
+  state.file = null;
+  if (state.filePreviewUrl) URL.revokeObjectURL(state.filePreviewUrl);
+  state.filePreviewUrl = null;
+  fileInput.value = '';
+  previewImg.src = '';
+  dropzoneEmpty.style.display = '';
+  dropzonePreview.classList.remove('show');
+  goToStep(1);
+});
+
+/* ============================================================
+   SUBMIT
+   ============================================================ */
+$('btnSubmit').addEventListener('click', async (e) => {
+  const btn = e.currentTarget;
+  if (!supabase) {
+    showToast('ยังไม่พร้อมใช้งาน กรุณารอสักครู่');
+    return;
+  }
+
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span><span>กำลังบันทึก...</span>';
+
+  try {
+    // 1. upload
+    const ext = state.file.name.split('.').pop().toLowerCase();
+    const fileName = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}.${ext}`;
+    log('info', `อัปโหลด ${fileName}`);
+
+    const { error: upErr } = await supabase.storage
+      .from(CONFIG.bucket)
+      .upload(fileName, state.file, { cacheControl: '3600', upsert: false });
+    if (upErr) throw new Error(`อัปโหลดล้มเหลว: ${upErr.message}`);
+
+    // 2. get public url
+    const { data: urlData } = supabase.storage
+      .from(CONFIG.bucket)
+      .getPublicUrl(fileName);
+    const publicURL = urlData.publicUrl;
+    log('success', 'อัปโหลดสำเร็จ');
+
+    // 3. insert
+    log('info', 'insert ลงตาราง ' + CONFIG.table);
+    const { error: insErr } = await supabase
+      .from(CONFIG.table)
+      .insert([{ full_name: state.fullName, avatar_url: publicURL }]);
+    if (insErr) throw new Error(`บันทึกไม่สำเร็จ: ${insErr.message}`);
+    log('success', 'insert สำเร็จ');
+
+    // 4. show success
+    $('successImg').src = publicURL;
+    $('successName').textContent = state.fullName;
+    $('btnViewPhoto').href = publicURL;
+    goToStep(4);
+    showToast('บันทึกสำเร็จ!', 'success');
+
+    // refresh list
+    loadRecentProfiles();
+
+  } catch (err) {
+    log('error', err.message);
+    showToast(err.message);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<span>💾 บันทึกประวัติ</span>';
+  }
+});
+
+/* ============================================================
+   TOAST
+   ============================================================ */
+let toastTimer;
+function showToast(msg, type = 'error') {
+  toast.textContent = msg;
+  toast.className = 'toast show ' + type;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove('show'), 3200);
+}
+
+/* ============================================================
+   RECENT PROFILES
+   ============================================================ */
+async function loadRecentProfiles() {
+  const grid = $('profilesGrid');
+  if (!supabase) {
+    grid.innerHTML = '<div class="empty-state">ยังไม่พร้อมใช้งาน</div>';
+    return;
+  }
+
+  const { data, error } = await supabase
+    .from(CONFIG.table)
+    .select('id, full_name, avatar_url')
+    .order('id', { ascending: false })
+    .limit(12);
+
+  if (error) {
+    log('warn', 'โหลดรายชื่อไม่สำเร็จ (อาจยังไม่มี policy select)', error.message);
+    grid.innerHTML = `<div class="empty-state">ไม่สามารถโหลดรายชื่อได้<br><small>${escapeHtml(error.message)}</small></div>`;
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    grid.innerHTML = '<div class="empty-state">ยังไม่มีข้อมูล</div>';
+    return;
+  }
+
+  grid.innerHTML = data.map(p => `
+    <div class="profile-card">
+      <img src="${escapeHtml(p.avatar_url || '')}" alt="" loading="lazy" onerror="this.style.background='#e5e7eb'">
+      <div class="name" title="${escapeHtml(p.full_name || '')}">${escapeHtml(p.full_name || '—')}</div>
+    </div>
+  `).join('');
+}
+
+$('btnRefresh').addEventListener('click', () => {
+  log('info', 'รีเฟรชรายชื่อ');
+  loadRecentProfiles();
+});
+
+/* ============================================================
+   DEBUG: LOG
+   ============================================================ */
+const logsEl = $('debugLogs');
+function log(level, msg) {
+  const time = new Date().toLocaleTimeString('th-TH', { hour12: false });
+  const el = document.createElement('div');
+  el.className = 'log-entry';
+  el.innerHTML = `
+    <span class="log-time">${time}</span>
+    <span class="log-level ${level}">${level.toUpperCase()}</span>
+    <span class="log-msg"></span>
+  `;
+  el.querySelector('.log-msg').textContent = msg;
+  logsEl.appendChild(el);
+  logsEl.scrollTop = logsEl.scrollHeight;
+  const fn = level === 'error' ? console.error : level === 'warn' ? console.warn : console.log;
+  fn(`[${level}]`, msg);
+}
+$('btnClearLogs').addEventListener('click', () => logsEl.innerHTML = '');
+
+/* ============================================================
+   DEBUG: STATUS ROWS
+   ============================================================ */
+const statusEl = $('debugStatus');
+function setDebugRow(id, label, value, status) {
+  let row = document.getElementById('row-' + id);
+  if (!row) {
+    row = document.createElement('div');
+    row.id = 'row-' + id;
+    row.className = 'debug-row';
+    row.innerHTML = `<span class="label"></span><span class="value"></span><span class="status"></span>`;
+    statusEl.appendChild(row);
+  }
+  row.querySelector('.label').textContent = label;
+  row.querySelector('.value').textContent = value;
+  const s = row.querySelector('.status');
+  s.textContent = { ok: 'OK', bad: 'FAIL', warn: 'WARN', loading: '...' }[status] || status;
+  s.className = 'status ' + status;
+}
+
+/* ============================================================
+   DEBUG: TESTS
+   ============================================================ */
+async function testBucket() {
+  setDebugRow('bucket', 'Bucket', CONFIG.bucket, 'loading');
+  const { error } = await supabase.storage.from(CONFIG.bucket).list('', { limit: 1 });
+  if (error) {
+    setDebugRow('bucket', 'Bucket', error.message.slice(0, 40), 'bad');
+    log('error', 'Bucket: ' + error.message);
+    return false;
+  }
+  setDebugRow('bucket', 'Bucket', 'พร้อมใช้งาน', 'ok');
+  log('success', 'Bucket พร้อมใช้งาน');
+  return true;
+}
+
+async function testTable() {
+  setDebugRow('table', 'Table', CONFIG.table, 'loading');
+  const { error } = await supabase.from(CONFIG.table).select('id', { head: true, count: 'exact' });
+  if (error && (error.code === '42P01' || error.message.includes('does not exist'))) {
+    setDebugRow('table', 'Table', 'ไม่พบตาราง', 'bad');
+    log('error', 'Table: ' + error.message);
+    return false;
+  }
+  if (error && error.message.includes('permission')) {
+    setDebugRow('table', 'Table', 'พบตาราง (RLS บล็อก select)', 'warn');
+    log('warn', 'Table: RLS บล็อก select');
+    return true;
+  }
+  if (error) {
+    setDebugRow('table', 'Table', error.message.slice(0, 40), 'bad');
+    log('error', 'Table: ' + error.message);
+    return false;
+  }
+  setDebugRow('table', 'Table', 'พร้อมใช้งาน', 'ok');
+  log('success', 'Table พร้อมใช้งาน');
+  return true;
+}
+
+async function testRLSInsert() {
+  setDebugRow('rls', 'RLS insert', 'กำลังทดสอบ', 'loading');
+  const { data, error } = await supabase
+    .from(CONFIG.table)
+    .insert([{ full_name: '__DEBUG_TEST__', avatar_url: '' }])
+    .select('id')
+    .single();
+  if (error) {
+    if (error.message.includes('row-level security') || error.code === '42501') {
+      setDebugRow('rls', 'RLS insert', 'RLS บล็อก insert', 'bad');
+      log('error', 'RLS บล็อก insert');
+    } else {
+      setDebugRow('rls', 'RLS insert', error.message.slice(0, 40), 'bad');
+      log('error', 'RLS: ' + error.message);
     }
-    document.getElementById('btn-clear-logs').onclick = () => { logsEl.innerHTML = ''; };
+    return false;
+  }
+  // cleanup
+  if (data?.id) await supabase.from(CONFIG.table).delete().eq('id', data.id);
+  setDebugRow('rls', 'RLS insert', '✓ insert ได้', 'ok');
+  log('success', 'RLS อนุญาต insert');
+  return true;
+}
 
-    // ================================================================
-    // CONFIG
-    // ================================================================
-    const CONFIG = {
-        url: document.getElementById('cfg-url').value.trim(),
-        key: document.getElementById('cfg-key').value.trim(),
-        bucket: document.getElementById('cfg-bucket').value.trim(),
-        table: document.getElementById('cfg-table').value.trim(),
-    };
+async function runTests() {
+  if (!supabase) { log('error', 'Supabase client ไม่พร้อม'); return; }
+  log('info', '===== เริ่มการทดสอบ =====');
+  setDebugRow('sdk', 'SDK', '✓ โหลดแล้ว', 'ok');
+  setDebugRow('client', 'Client', '✓ สร้างแล้ว', 'ok');
+  const bucketOk = await testBucket();
+  const tableOk = await testTable();
+  if (tableOk) await testRLSInsert();
+  log('info', '===== จบการทดสอบ =====');
+}
 
-    let supabase = null;
+$('btnRunTests').addEventListener('click', runTests);
 
-    // ================================================================
-    // UI HELPERS
-    // ================================================================
-    function setInfo(id, text, cls) {
-        const el = document.getElementById(id);
-        el.textContent = text;
-        el.className = 'value' + (cls ? ' ' + cls : '');
-    }
-    function showStatus(message, type) {
-        const el = document.getElementById('status');
-        el.textContent = message;
-        el.className = 'show ' + (type || '');
-    }
-    function clearStatus() {
-        document.getElementById('status').className = '';
-    }
-    function escapeHtml(str) {
-        const d = document.createElement('div');
-        d.textContent = str;
-        return d.innerHTML;
-    }
+/* ============================================================
+   UTIL
+   ============================================================ */
+function escapeHtml(str) {
+  const d = document.createElement('div');
+  d.textContent = String(str ?? '');
+  return d.innerHTML;
+}
 
-    // ================================================================
-    // INIT
-    // ================================================================
-    function initSupabase() {
-        log('info', 'กำลัง initialize Supabase client...');
+/* ============================================================
+   BOOT
+   ============================================================ */
+window.addEventListener('DOMContentLoaded', async () => {
+  log('info', 'เริ่มต้นแอป');
 
-        setInfo('info-url', CONFIG.url || '(ว่าง)', CONFIG.url ? 'ok' : 'bad');
-        setInfo('info-key',
-            CONFIG.key ? `${CONFIG.key.slice(0, 24)}...${CONFIG.key.slice(-8)}` : '(ว่าง)',
-            CONFIG.key ? 'ok' : 'bad');
+  // wait for SDK
+  let tries = 0;
+  while (typeof window.supabase === 'undefined' && tries < 30) {
+    await new Promise(r => setTimeout(r, 100));
+    tries++;
+  }
 
-        if (!CONFIG.url || !CONFIG.key) {
-            setInfo('info-sdk', 'ไม่มี config', 'bad');
-            log('error', 'ไม่พบ SUPABASE_URL หรือ API Key');
-            return false;
-        }
+  if (typeof window.supabase === 'undefined') {
+    log('error', 'โหลด SDK ไม่สำเร็จ');
+    setDebugRow('sdk', 'SDK', 'โหลดไม่สำเร็จ', 'bad');
+    return;
+  }
 
-        if (typeof window.supabase === 'undefined' || !window.supabase.createClient) {
-            setInfo('info-sdk', 'โหลดไม่สำเร็จ', 'bad');
-            log('error', 'Supabase SDK ยังโหลดไม่เสร็จ กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ต');
-            return false;
-        }
+  try {
+    supabase = window.supabase.createClient(CONFIG.url, CONFIG.key);
+    setDebugRow('sdk', 'SDK', '✓ โหลดแล้ว', 'ok');
+    setDebugRow('client', 'Client', '✓ สร้างแล้ว', 'ok');
+    log('success', 'Supabase client พร้อมใช้งาน');
 
-        setInfo('info-sdk', 'พร้อมใช้งาน', 'ok');
-        log('success', 'Supabase SDK โหลดเรียบร้อย');
+    // auto-run tests
+    runTests();
 
-        try {
-            supabase = window.supabase.createClient(CONFIG.url, CONFIG.key);
-            setInfo('info-client', 'สร้างสำเร็จ', 'ok');
-            log('success', 'สร้าง Supabase client สำเร็จ');
-            return true;
-        } catch (e) {
-            setInfo('info-client', 'ล้มเหลว', 'bad');
-            log('error', 'สร้าง client ล้มเหลว: ' + e.message);
-            return false;
-        }
-    }
+    // load recent
+    loadRecentProfiles();
+  } catch (e) {
+    setDebugRow('client', 'Client', e.message, 'bad');
+    log('error', 'สร้าง client ล้มเหลว: ' + e.message);
+  }
+});
+</script>
 
-    // ================================================================
-    // TESTS
-    // ================================================================
-    async function testBucket() {
-        setInfo('info-bucket', 'กำลังทดสอบ...', 'warn');
-        log('info', `ทดสอบ bucket "${CONFIG.bucket}"...`);
-        try {
-            const { data, error } = await supabase.storage
-                .from(CONFIG.bucket)
-                .list('', { limit: 1 });
-
-            if (error) {
-                // bucket ไม่มี
-                if (error.message.toLowerCase().includes('not found')) {
-                    setInfo('info-bucket', 'ไม่พบ bucket', 'bad');
-                    log('error', `ไม่พบ bucket "${CONFIG.bucket}"`, error.message);
-                } else {
-                    setInfo('info-bucket', 'error: ' + error.message, 'bad');
-                    log('error', 'ทดสอบ bucket ล้มเหลว', error);
-                }
-                return false;
-            }
-            setInfo('info-bucket', '✓ พร้อมใช้งาน', 'ok');
-            log('success', `bucket "${CONFIG.bucket}" พร้อมใช้งาน (${data?.length ?? 0} ไฟล์)`);
-            return true;
-        } catch (e) {
-            setInfo('info-bucket', 'exception', 'bad');
-            log('error', 'exception: ' + e.message);
-            return false;
-        }
-    }
-
-    async function testTable() {
-        setInfo('info-table', 'กำลังทดสอบ...', 'warn');
-        log('info', `ทดสอบตาราง "${CONFIG.table}"...`);
-        try {
-            const { data, error } = await supabase
-                .from(CONFIG.table)
-                .select('id', { count: 'exact', head: true });
-
-            if (error) {
-                if (error.message.includes('does not exist') ||
-                    error.code === '42P01') {
-                    setInfo('info-table', 'ไม่พบตาราง', 'bad');
-                    log('error', `ไม่พบตาราง "${CONFIG.table}"`, error.message);
-                } else if (error.message.includes('permission')) {
-                    setInfo('info-table', 'พบตาราง (แต่ไม่มีสิทธิ์ select)', 'warn');
-                    log('warn', `ตาราง "${CONFIG.table}" มีอยู่ แต่ RLS ปิดการ select`, error.message);
-                } else {
-                    setInfo('info-table', 'error: ' + error.message, 'bad');
-                    log('error', 'ทดสอบตารางล้มเหลว', error);
-                }
-                return false;
-            }
-            setInfo('info-table', '✓ พร้อมใช้งาน', 'ok');
-            log('success', `ตาราง "${CONFIG.table}" พร้อมใช้งาน`);
-            return true;
-        } catch (e) {
-            setInfo('info-table', 'exception', 'bad');
-            log('error', 'exception: ' + e.message);
-            return false;
-        }
-    }
-
-    async function testRLSInsert() {
-        setInfo('info-rls', 'กำลังทดสอบ...', 'warn');
-        log('info', 'ทดสอบสิทธิ์ insert (จะลอง insert แล้วลบทิ้ง)...');
-        try {
-            // ลอง insert ข้อมูลทดสอบ
-            const { data, error } = await supabase
-                .from(CONFIG.table)
-                .insert([{ full_name: '__DEBUG_TEST__', avatar_url: '' }])
-                .select('id')
-                .single();
-
-            if (error) {
-                if (error.message.includes('row-level security') ||
-                    error.code === '42501') {
-                    setInfo('info-rls', 'RLS บล็อก insert', 'bad');
-                    log('error', 'RLS policy ไม่อนุญาตให้ anon insert', error.message);
-                } else if (error.code === 'PGRST204' || error.message.includes('column')) {
-                    setInfo('info-rls', 'คอลัมน์ไม่ตรง', 'bad');
-                    log('error', 'คอลัมน์ในตารางไม่ตรงกับที่คาด (ต้องมี full_name, avatar_url)', error.message);
-                } else {
-                    setInfo('info-rls', 'error: ' + error.message.slice(0, 40), 'bad');
-                    log('error', 'insert ล้มเหลว', error);
-                }
-                return false;
-            }
-
-            // ถ้า insert สำเร็จ ให้ลบทิ้ง
-            if (data && data.id) {
-                const { error: delErr } = await supabase
-                    .from(CONFIG.table)
-                    .delete()
-                    .eq('id', data.id);
-                if (delErr) {
-                    log('warn', `insert สำเร็จแต่ลบไม่สำเร็จ (id=${data.id})`, delErr.message);
-                } else {
-                    log('info', `ลบข้อมูลทดสอบ id=${data.id} เรียบร้อย`);
-                }
-            }
-
-            setInfo('info-rls', '✓ insert ได้', 'ok');
-            log('success', 'RLS อนุญาต insert ให้ anon');
-            return true;
-        } catch (e) {
-            setInfo('info-rls', 'exception', 'bad');
-            log('error', 'exception: ' + e.message);
-            return false;
-        }
-    }
-
-    async function runAllTests() {
-        if (!supabase && !initSupabase()) return;
-        log('info', '========== เริ่มการทดสอบทั้งหมด ==========');
-        const results = {
-            bucket: await testBucket(),
-            table: await testTable(),
-        };
-        // ทดสอบ RLS insert เฉพาะเมื่อตารางพร้อม
-        if (results.table) {
-            results.rls = await testRLSInsert();
-        } else {
-            setInfo('info-rls', 'ข้าม (ตารางไม่พร้อม)', 'warn');
-            log('warn', 'ข้ามการทดสอบ RLS เพราะตารางไม่พร้อม');
-        }
-        log('info', '========== จบการทดสอบ ==========', results);
-        return results;
-    }
-
-    document.getElementById('btn-run-tests').onclick = runAllTests;
-
-    // ================================================================
-    // CONFIG APPLY
-    // ================================================================
-    document.getElementById('btn-apply-config').onclick = () => {
-        CONFIG.url = document.getElementById('cfg-url').value.trim();
-        CONFIG.key = document.getElementById('cfg-key').value.trim();
-        CONFIG.bucket = document.getElementById('cfg-bucket').value.trim();
-        CONFIG.table = document.getElementById('cfg-table').value.trim();
-        log('info', 'บันทึก config ใหม่', CONFIG);
-        initSupabase();
-        runAllTests();
-    };
-
-    // ================================================================
-    // FILE PREVIEW
-    // ================================================================
-    const fileInput = document.getElementById('avatarFile');
-    const previewDiv = document.getElementById('preview');
-    const previewImg = document.getElementById('preview-img');
-
-    fileInput.addEventListener('change', () => {
-        const file = fileInput.files[0];
-        if (file) {
-            log('info', `เลือกไฟล์: ${file.name} (${(file.size / 1024).toFixed(1)} KB, ${file.type})`);
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                previewImg.src = e.target.result;
-                previewDiv.classList.add('show');
-            };
-            reader.readAsDataURL(file);
-        } else {
-            previewDiv.classList.remove('show');
-        }
-    });
-
-    // ================================================================
-    // FORM SUBMIT
-    // ================================================================
-    const form = document.getElementById('profile-form');
-    const submitBtn = document.getElementById('submitBtn');
-    const resultDiv = document.getElementById('result');
-
-    document.getElementById('btn-reset').onclick = () => {
-        form.reset();
-        previewDiv.classList.remove('show');
-        resultDiv.classList.remove('show');
-        clearStatus();
-        log('info', 'รีเซ็ตฟอร์ม');
-    };
-
-    form.addEventListener('submit', async (event) => {
-        event.preventDefault();
-        clearStatus();
-        resultDiv.classList.remove('show');
-
-        if (!supabase) {
-            showStatus('❌ Supabase ยังไม่พร้อม กรุณาตรวจสอบ Config', 'error');
-            return;
-        }
-
-        const fullName = document.getElementById('fullName').value.trim();
-        const file = fileInput.files[0];
-
-        // ---- Validation ----
-        if (!fullName) { showStatus('❌ กรุณากรอกชื่อ', 'error'); return; }
-        if (!file) { showStatus('❌ กรุณาเลือกรูป', 'error'); return; }
-        if (!file.type.startsWith('image/')) { showStatus('❌ ไฟล์ต้องเป็นรูปภาพ', 'error'); return; }
-        if (file.size > 5 * 1024 * 1024) { showStatus('❌ รูปต้องไม่เกิน 5 MB', 'error'); return; }
-
-        submitBtn.disabled = true;
-
-        try {
-            // ---- 1. Upload ----
-            const ext = file.name.split('.').pop().toLowerCase();
-            const fileName = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}.${ext}`;
-            const filePath = fileName;
-
-            showStatus('📤 กำลังอัปโหลดรูป...', 'info');
-            log('info', `อัปโหลดไฟล์: ${filePath} (${(file.size / 1024).toFixed(1)} KB)`);
-
-            const { data: uploadData, error: uploadError } = await supabase.storage
-                .from(CONFIG.bucket)
-                .upload(filePath, file, { cacheControl: '3600', upsert: false });
-
-            if (uploadError) {
-                log('error', 'อัปโหลดล้มเหลว', uploadError);
-                throw new Error(`อัปโหลดล้มเหลว: ${uploadError.message}`);
-            }
-            log('success', 'อัปโหลดสำเร็จ', uploadData);
-
-            // ---- 2. Get public URL ----
-            const { data: urlData } = supabase.storage
-                .from(CONFIG.bucket)
-                .getPublicUrl(filePath);
-            const publicURL = urlData.publicUrl;
-            log('info', 'Public URL: ' + publicURL);
-
-            // ---- 3. Insert ----
-            showStatus('💾 กำลังบันทึกข้อมูล...', 'info');
-            log('info', 'insert ลงตาราง', { full_name: fullName, avatar_url: publicURL });
-
-            const { data: insertData, error: insertError } = await supabase
-                .from(CONFIG.table)
-                .insert([{ full_name: fullName, avatar_url: publicURL }])
-                .select();
-
-            if (insertError) {
-                log('error', 'insert ล้มเหลว', insertError);
-                throw new Error(`บันทึกข้อมูลล้มเหลว: ${insertError.message}`);
-            }
-            log('success', 'insert สำเร็จ', insertData);
-
-            // ---- 4. Success ----
-            showStatus('✅ บันทึกประวัติสำเร็จ!', 'success');
-            resultDiv.innerHTML = `
-                <strong>ชื่อ:</strong> ${escapeHtml(fullName)}<br>
-                <strong>ลิงก์รูป:</strong> <a href="${publicURL}" target="_blank" rel="noopener">เปิดดู</a><br>
-                <img src="${publicURL}" alt="avatar">
-            `;
-            resultDiv.classList.add('show');
-
-            form.reset();
-            previewDiv.classList.remove('show');
-
-        } catch (error) {
-            log('error', error.message);
-            showStatus('❌ ' + error.message, 'error');
-        } finally {
-            submitBtn.disabled = false;
-        }
-    });
-
-    // ================================================================
-    // BOOT
-    // ================================================================
-    window.addEventListener('DOMContentLoaded', async () => {
-        log('info', '🚀 เริ่มต้นแอปพลิเคชัน');
-        log('info', `User Agent: ${navigator.userAgent}`);
-        log('info', `Page URL: ${location.href}`);
-
-        // รอ SDK โหลด
-        let tries = 0;
-        while (typeof window.supabase === 'undefined' && tries < 20) {
-            await new Promise(r => setTimeout(r, 100));
-            tries++;
-        }
-
-        if (initSupabase()) {
-            log('info', 'เริ่มทดสอบอัตโนมัติ...');
-            await runAllTests();
-        }
-    });
-    </script>
 </body>
 </html>
