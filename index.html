@@ -1,1291 +1,865 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>สร้างประวัติส่วนตัว — Profile Builder</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<style>
-/* ============================================================
-   DESIGN TOKENS
-   ============================================================ */
-:root {
-  --font: 'IBM Plex Sans Thai', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Amaliyat Tracker - ชีวิตใหม่กับอัลลอฮ์</title>
+    
+    <!-- PWA Settings -->
+    <meta name="theme-color" content="#0f766e">
+    <link rel="manifest" id="manifest-link">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { 
+                        sans: ['Kanit', 'sans-serif'], 
+                        arabic: ['Amiri', 'serif'] 
+                    },
+                    colors: {
+                        brand: { light: '#e6f4ea', DEFAULT: '#0f766e', dark: '#064e3b', gold: '#d97706', fire: '#ea580c' }
+                    }
+                }
+            }
+        }
+    </script>
 
-  --color-bg: #f6f7fb;
-  --color-surface: #ffffff;
-  --color-surface-alt: #fafbfc;
-  --color-border: #e5e7eb;
-  --color-border-strong: #d1d5db;
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
 
-  --color-text: #0f172a;
-  --color-text-muted: #64748b;
-  --color-text-subtle: #94a3b8;
+    <style>
+        /* ล็อคหน้าจอให้สูงเท่ามือถือ (Dynamic Viewport Height) */
+        html, body { height: 100%; margin: 0; overflow: hidden; background-color: #e5e7eb; }
+        
+        #app-container { 
+            width: 100%; max-width: 480px; height: 100dvh; 
+            background-color: #f8fafc; 
+            position: relative; 
+            box-shadow: 0 0 20px rgba(0,0,0,0.1); 
+            display: flex; flex-direction: column; 
+            margin: 0 auto;
+            overflow: hidden;
+        }
 
-  --color-primary: #4f46e5;
-  --color-primary-hover: #4338ca;
-  --color-primary-soft: #eef2ff;
-  --color-primary-ring: rgba(79, 70, 229, 0.15);
+        /* พื้นที่เนื้อหาตรงกลาง (Scroll ได้) */
+        .content-area { 
+            flex: 1; 
+            overflow-y: auto; 
+            padding: 1rem 1rem 100px 1rem; 
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        /* Bottom Nav (ติดล่างตลอดเวลา) */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100%;
+            max-width: 480px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-top: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            height: 70px;
+            z-index: 999;
+            padding-bottom: env(safe-area-inset-bottom);
+        }
 
-  --color-success: #10b981;
-  --color-success-soft: #d1fae5;
-  --color-error: #ef4444;
-  --color-error-soft: #fee2e2;
-  --color-warning: #f59e0b;
-  --color-warning-soft: #fef3c7;
+        /* --- Activity Rings (Smartwatch Style) --- */
+        .rings-container {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            background: #ffffff;
+            border-radius: 20px;
+            padding: 20px 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            margin-bottom: 1rem;
+        }
+        
+        .ring-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
 
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 20px;
+        .progress-ring {
+            width: 85px;
+            height: 85px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            /* สีพื้นหลังของวงแหวน (Track) */
+            background: #e2e8f0; 
+            transition: background 0.5s ease;
+        }
 
-  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
-  --shadow-md: 0 1px 3px rgba(15, 23, 42, 0.06), 0 4px 12px rgba(15, 23, 42, 0.04);
-  --shadow-lg: 0 4px 6px rgba(15, 23, 42, 0.05), 0 12px 32px rgba(15, 23, 42, 0.08);
+        /* วงในสีขาวเพื่อทำให้เป็นรูปโดนัท */
+        .progress-ring::before {
+            content: '';
+            position: absolute;
+            width: 70px;
+            height: 70px;
+            background: white;
+            border-radius: 50%;
+            z-index: 1;
+        }
 
-  --transition: 180ms cubic-bezier(0.4, 0, 0.2, 1);
-}
+        .ring-content {
+            position: relative;
+            z-index: 2;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
 
-* { box-sizing: border-box; margin: 0; padding: 0; }
+        .ring-value { font-weight: 700; font-size: 1.1rem; line-height: 1; }
+        .ring-label { font-size: 0.6rem; color: #64748b; margin-top: 2px; }
 
-html { -webkit-text-size-adjust: 100%; }
-body {
-  font-family: var(--font);
-  background: var(--color-bg);
-  color: var(--color-text);
-  line-height: 1.55;
-  font-size: 15px;
-  min-height: 100vh;
-  padding: 32px 16px 64px;
-  -webkit-font-smoothing: antialiased;
-}
+        /* Streak Fire Animation */
+        .fire-icon { color: #ea580c; animation: flicker 1.5s infinite alternate; }
+        @keyframes flicker {
+            0% { transform: scale(1); opacity: 1; text-shadow: 0 0 5px #ea580c; }
+            50% { transform: scale(1.1); opacity: 0.9; text-shadow: 0 0 15px #f97316; }
+            100% { transform: scale(1); opacity: 1; text-shadow: 0 0 5px #ea580c; }
+        }
+        
+        /* Custom Checkbox */
+        .habit-checkbox { appearance: none; width: 24px; height: 24px; border: 2px solid #cbd5e1; border-radius: 6px; cursor: pointer; position: relative; transition: all 0.2s ease; flex-shrink: 0; }
+        .habit-checkbox:checked { background-color: #0f766e; border-color: #0f766e; animation: pop 0.3s ease; }
+        .habit-checkbox:checked::after { content: '✓'; position: absolute; color: white; font-size: 16px; top: 50%; left: 50%; transform: translate(-50%, -50%); font-weight: bold; }
+        @keyframes pop { 0% { transform: scale(1); } 50% { transform: scale(1.2); } 100% { transform: scale(1); } }
 
-/* ============================================================
-   LAYOUT
-   ============================================================ */
-.app { max-width: 720px; margin: 0 auto; }
+        /* Calendar */
+        .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+        .calendar-day { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: 8px; font-size: 0.8rem; font-weight: 500; cursor: pointer; transition: all 0.2s; }
+        .day-empty { background: transparent; cursor: default; }
+        .day-no-data { background: #f1f5f9; color: #94a3b8; }
+        .day-partial { background: #a7f3d0; color: #064e3b; }
+        .day-full { background: #0f766e; color: white; }
+        .day-today { border: 2px solid #d97706; box-shadow: 0 0 5px rgba(217, 119, 6, 0.5); }
+        
+        /* Tabs & Nav */
+        .tab-content { display: none; animation: fadeIn 0.3s ease; }
+        .tab-content.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .nav-item { color: #94a3b8; transition: all 0.2s; }
+        .nav-item.active { color: #0f766e; transform: translateY(-2px); }
+        .nav-item.active i { animation: bounce 0.5s; }
+        @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
 
-.header {
-  text-align: center;
-  margin-bottom: 32px;
-}
-.header .logo {
-  width: 56px; height: 56px;
-  margin: 0 auto 12px;
-  background: linear-gradient(135deg, var(--color-primary) 0%, #8b5cf6 100%);
-  border-radius: var(--radius-lg);
-  display: flex; align-items: center; justify-content: center;
-  font-size: 28px;
-  box-shadow: var(--shadow-md);
-}
-.header h1 {
-  font-size: 24px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  margin-bottom: 4px;
-}
-.header p { color: var(--color-text-muted); font-size: 14px; }
-
-/* ============================================================
-   STEPPER
-   ============================================================ */
-.stepper {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-xl);
-  padding: 20px 24px;
-  margin-bottom: 24px;
-  box-shadow: var(--shadow-sm);
-}
-.step {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
-}
-.step-dot {
-  width: 36px; height: 36px;
-  border-radius: 50%;
-  background: var(--color-surface-alt);
-  border: 2px solid var(--color-border);
-  color: var(--color-text-subtle);
-  display: flex; align-items: center; justify-content: center;
-  font-weight: 600;
-  font-size: 14px;
-  transition: var(--transition);
-}
-.step-label {
-  font-size: 12px;
-  color: var(--color-text-subtle);
-  font-weight: 500;
-  transition: var(--transition);
-}
-.step.active .step-dot {
-  background: var(--color-primary);
-  border-color: var(--color-primary);
-  color: #fff;
-  box-shadow: 0 0 0 4px var(--color-primary-ring);
-}
-.step.active .step-label { color: var(--color-primary); font-weight: 600; }
-.step.completed .step-dot {
-  background: var(--color-success);
-  border-color: var(--color-success);
-  color: #fff;
-}
-.step.completed .step-label { color: var(--color-success); }
-.step-line {
-  flex: 1;
-  height: 2px;
-  background: var(--color-border);
-  margin: 0 8px;
-  margin-bottom: 22px;
-  border-radius: 2px;
-  transition: var(--transition);
-}
-.step-line.completed { background: var(--color-success); }
-
-/* ============================================================
-   CARD
-   ============================================================ */
-.card {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-md);
-  padding: 32px;
-  margin-bottom: 24px;
-  overflow: hidden;
-}
-
-.step-panel {
-  display: none;
-  animation: fadeUp 300ms cubic-bezier(0.4, 0, 0.2, 1);
-}
-.step-panel.active { display: block; }
-@keyframes fadeUp {
-  from { opacity: 0; transform: translateY(8px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-
-.step-panel h2 {
-  font-size: 20px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  margin-bottom: 4px;
-}
-.step-panel .muted {
-  color: var(--color-text-muted);
-  font-size: 14px;
-  margin-bottom: 24px;
-}
-
-/* ============================================================
-   FORM FIELDS
-   ============================================================ */
-.field { margin-bottom: 20px; }
-.field label {
-  display: block;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--color-text);
-  margin-bottom: 6px;
-}
-.field input[type="text"] {
-  width: 100%;
-  padding: 12px 14px;
-  border: 1.5px solid var(--color-border-strong);
-  border-radius: var(--radius-md);
-  font-family: inherit;
-  font-size: 15px;
-  color: var(--color-text);
-  transition: var(--transition);
-  background: var(--color-surface);
-}
-.field input[type="text"]:hover { border-color: #9ca3af; }
-.field input[type="text"]:focus {
-  outline: none;
-  border-color: var(--color-primary);
-  box-shadow: 0 0 0 4px var(--color-primary-ring);
-}
-.field input.invalid { border-color: var(--color-error); }
-.field input.invalid:focus { box-shadow: 0 0 0 4px var(--color-error-soft); }
-
-.field-error {
-  color: var(--color-error);
-  font-size: 13px;
-  margin-top: 6px;
-  display: none;
-  align-items: center;
-  gap: 4px;
-}
-.field-error.show { display: flex; }
-.field-error::before { content: "⚠"; font-size: 12px; }
-
-/* ============================================================
-   DROPZONE
-   ============================================================ */
-.dropzone {
-  position: relative;
-  border: 2px dashed var(--color-border-strong);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface-alt);
-  transition: var(--transition);
-  cursor: pointer;
-  overflow: hidden;
-  min-height: 220px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 8px;
-}
-.dropzone:hover { border-color: var(--color-primary); background: var(--color-primary-soft); }
-.dropzone.dragover {
-  border-color: var(--color-primary);
-  background: var(--color-primary-soft);
-  transform: scale(1.005);
-}
-.dropzone.invalid { border-color: var(--color-error); background: var(--color-error-soft); }
-
-.dropzone-empty {
-  text-align: center;
-  padding: 32px 24px;
-  pointer-events: none;
-}
-.dropzone-icon {
-  font-size: 40px;
-  margin-bottom: 12px;
-  opacity: 0.7;
-}
-.dropzone-text {
-  font-size: 15px;
-  color: var(--color-text);
-  margin-bottom: 6px;
-}
-.dropzone-text strong { color: var(--color-primary); }
-.dropzone-hint {
-  font-size: 12px;
-  color: var(--color-text-subtle);
-}
-
-.dropzone-preview {
-  display: none;
-  width: 100%;
-  height: 100%;
-  position: relative;
-}
-.dropzone-preview.show { display: block; }
-.dropzone-preview img {
-  width: 100%;
-  height: 220px;
-  object-fit: cover;
-  display: block;
-}
-.dropzone-overlay {
-  position: absolute;
-  inset: 0;
-  background: rgba(0,0,0,0);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: var(--transition);
-  opacity: 0;
-}
-.dropzone-preview:hover .dropzone-overlay {
-  background: rgba(0,0,0,0.4);
-  opacity: 1;
-}
-
-/* ============================================================
-   BUTTONS
-   ============================================================ */
-.actions {
-  display: flex;
-  gap: 10px;
-  margin-top: 28px;
-}
-.actions-center { justify-content: center; }
-.actions .btn { flex: 1; }
-
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 12px 20px;
-  border-radius: var(--radius-md);
-  font-family: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  border: 1.5px solid transparent;
-  cursor: pointer;
-  transition: var(--transition);
-  text-decoration: none;
-  white-space: nowrap;
-  min-height: 44px;
-}
-.btn:disabled { opacity: 0.6; cursor: not-allowed; }
-
-.btn-primary {
-  background: var(--color-primary);
-  color: #fff;
-  border-color: var(--color-primary);
-  box-shadow: 0 1px 2px rgba(79, 70, 229, 0.2);
-}
-.btn-primary:hover:not(:disabled) {
-  background: var(--color-primary-hover);
-  border-color: var(--color-primary-hover);
-  box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
-}
-
-.btn-secondary {
-  background: var(--color-surface);
-  color: var(--color-text);
-  border-color: var(--color-border-strong);
-}
-.btn-secondary:hover:not(:disabled) {
-  background: var(--color-surface-alt);
-  border-color: #9ca3af;
-}
-
-.btn-light {
-  background: #fff;
-  color: var(--color-text);
-  border-color: #fff;
-  box-shadow: var(--shadow-md);
-}
-.btn-light:hover:not(:disabled) { background: #f3f4f6; }
-
-.btn-sm {
-  padding: 8px 14px;
-  font-size: 13px;
-  min-height: 36px;
-}
-
-.spinner {
-  display: inline-block;
-  width: 14px; height: 14px;
-  border: 2px solid rgba(255,255,255,0.3);
-  border-top-color: #fff;
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
-}
-@keyframes spin { to { transform: rotate(360deg); } }
-
-/* ============================================================
-   REVIEW CARD
-   ============================================================ */
-.review-card {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  padding: 20px;
-  background: var(--color-surface-alt);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  margin-bottom: 20px;
-}
-.review-img {
-  width: 88px; height: 88px;
-  border-radius: 50%;
-  object-fit: cover;
-  border: 3px solid var(--color-surface);
-  box-shadow: var(--shadow-md);
-  flex-shrink: 0;
-  background: var(--color-border);
-}
-.review-label {
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--color-text-subtle);
-  font-weight: 600;
-  margin-bottom: 2px;
-}
-.review-value {
-  font-size: 17px;
-  font-weight: 600;
-  color: var(--color-text);
-}
-
-/* ============================================================
-   SUCCESS SCREEN
-   ============================================================ */
-.success { text-align: center; padding: 8px 0; }
-.success-icon {
-  width: 80px; height: 80px;
-  margin: 0 auto 20px;
-  background: var(--color-success);
-  color: #fff;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 42px;
-  font-weight: 700;
-  box-shadow: 0 0 0 12px var(--color-success-soft);
-  animation: pop 500ms cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-@keyframes pop {
-  0% { transform: scale(0); opacity: 0; }
-  60% { transform: scale(1.1); }
-  100% { transform: scale(1); opacity: 1; }
-}
-.success h2 { font-size: 22px; margin-bottom: 4px; }
-.success .muted {
-  color: var(--color-text-muted);
-  margin-bottom: 24px;
-  font-size: 14px;
-}
-.success-card {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 16px;
-  background: var(--color-surface-alt);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  margin-bottom: 24px;
-  text-align: left;
-  max-width: 360px;
-  margin-left: auto;
-  margin-right: auto;
-}
-.success-img {
-  width: 56px; height: 56px;
-  border-radius: 50%;
-  object-fit: cover;
-  flex-shrink: 0;
-}
-
-/* ============================================================
-   RECENT PROFILES
-   ============================================================ */
-.section {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-sm);
-  padding: 24px;
-  margin-bottom: 24px;
-}
-.section-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 20px;
-}
-.section-header h2 { font-size: 16px; font-weight: 700; }
-
-.profiles-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: 12px;
-}
-.profile-card {
-  text-align: center;
-  padding: 16px 12px;
-  background: var(--color-surface-alt);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  transition: var(--transition);
-}
-.profile-card:hover {
-  border-color: var(--color-primary);
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-md);
-}
-.profile-card img {
-  width: 64px; height: 64px;
-  border-radius: 50%;
-  object-fit: cover;
-  margin-bottom: 8px;
-  border: 2px solid var(--color-surface);
-  box-shadow: var(--shadow-sm);
-  background: var(--color-border);
-}
-.profile-card .name {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--color-text);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.profile-card .date {
-  font-size: 11px;
-  color: var(--color-text-subtle);
-  margin-top: 2px;
-}
-.empty-state {
-  grid-column: 1 / -1;
-  text-align: center;
-  padding: 32px 16px;
-  color: var(--color-text-muted);
-  font-size: 14px;
-}
-
-/* ============================================================
-   TOAST (error/status)
-   ============================================================ */
-.toast {
-  position: fixed;
-  top: 24px;
-  left: 50%;
-  transform: translateX(-50%) translateY(-120%);
-  background: var(--color-error);
-  color: #fff;
-  padding: 12px 20px;
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-lg);
-  font-size: 14px;
-  font-weight: 500;
-  z-index: 1000;
-  transition: transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1);
-  max-width: calc(100% - 32px);
-}
-.toast.show { transform: translateX(-50%) translateY(0); }
-.toast.success { background: var(--color-success); }
-
-/* ============================================================
-   DEBUG PANEL
-   ============================================================ */
-.debug {
-  background: #0f172a;
-  border-radius: var(--radius-xl);
-  overflow: hidden;
-  color: #e2e8f0;
-  font-size: 13px;
-}
-.debug summary {
-  padding: 16px 24px;
-  cursor: pointer;
-  font-weight: 600;
-  user-select: none;
-  list-style: none;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.debug summary::-webkit-details-marker { display: none; }
-.debug summary::after {
-  content: "▸";
-  transition: transform var(--transition);
-}
-.debug[open] summary::after { transform: rotate(90deg); }
-.debug-content { padding: 0 24px 24px; }
-
-.debug-section { margin-bottom: 16px; }
-.debug-section-title {
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: #64748b;
-  font-weight: 600;
-  margin-bottom: 8px;
-}
-
-.debug-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  background: #1e293b;
-  border-radius: var(--radius-sm);
-  margin-bottom: 6px;
-  font-family: 'SF Mono', Menlo, monospace;
-  font-size: 12px;
-}
-.debug-row .label { color: #94a3b8; min-width: 110px; flex-shrink: 0; }
-.debug-row .value { color: #e2e8f0; word-break: break-all; flex: 1; }
-.debug-row .status { flex-shrink: 0; font-size: 11px; padding: 2px 8px; border-radius: 999px; font-weight: 600; }
-.status.ok { background: rgba(16, 185, 129, 0.2); color: #34d399; }
-.status.bad { background: rgba(239, 68, 68, 0.2); color: #f87171; }
-.status.warn { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
-.status.loading { background: rgba(59, 130, 246, 0.2); color: #60a5fa; }
-
-.debug-logs {
-  background: #020617;
-  border-radius: var(--radius-sm);
-  padding: 12px;
-  max-height: 240px;
-  overflow-y: auto;
-  font-family: 'SF Mono', Menlo, monospace;
-  font-size: 11px;
-  line-height: 1.7;
-}
-.log-entry { display: flex; gap: 8px; padding: 1px 0; }
-.log-time { color: #475569; flex-shrink: 0; }
-.log-level { flex-shrink: 0; min-width: 44px; font-weight: 600; }
-.log-level.info { color: #60a5fa; }
-.log-level.success { color: #34d399; }
-.log-level.warn { color: #fbbf24; }
-.log-level.error { color: #f87171; }
-.log-msg { color: #e2e8f0; word-break: break-word; }
-
-.debug-actions {
-  display: flex;
-  gap: 8px;
-  margin-top: 12px;
-}
-.debug-actions button {
-  background: #1e293b;
-  color: #cbd5e1;
-  border: 1px solid #334155;
-  padding: 6px 12px;
-  border-radius: var(--radius-sm);
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: var(--transition);
-}
-.debug-actions button:hover { background: #334155; color: #fff; }
-
-/* ============================================================
-   RESPONSIVE
-   ============================================================ */
-@media (max-width: 600px) {
-  body { padding: 20px 12px 40px; }
-  .card { padding: 24px 20px; }
-  .stepper { padding: 16px 12px; }
-  .step-label { font-size: 10px; }
-  .step-dot { width: 30px; height: 30px; font-size: 12px; }
-  .step-line { margin-bottom: 18px; }
-  .actions { flex-direction: column-reverse; }
-  .review-card { flex-direction: column; text-align: center; }
-  .header h1 { font-size: 20px; }
-  .profiles-grid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
-}
-</style>
+        /* Modal */
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); display: flex; justify-content: center; align-items: center; z-index: 1000; opacity: 0; pointer-events: none; transition: all 0.3s ease; }
+        .modal-overlay.active { opacity: 1; pointer-events: auto; }
+        .modal-content { background: white; border-radius: 20px; padding: 24px; width: 90%; max-width: 360px; text-align: center; transform: scale(0.9); transition: all 0.3s ease; max-height: 90vh; overflow-y: auto;}
+        .modal-overlay.active .modal-content { transform: scale(1); }
+        
+        /* Title Badge */
+        .title-badge { background: linear-gradient(135deg, #fef08a, #f59e0b); color: #78350f; border: 1px solid #d97706; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+    </style>
 </head>
 <body>
 
-<div class="app">
+<div id="app-container">
+    <!-- Header -->
+    <header class="bg-brand text-white px-5 pt-5 pb-4 rounded-b-3xl shadow-lg relative z-10 shrink-0">
+        <div class="flex justify-between items-center mb-1">
+            <div class="flex items-center gap-2">
+                <i class="fa-solid fa-book-open text-brand-light"></i>
+                <h1 class="text-xs font-light opacity-90" id="header-greeting">อัสลามุอะลัยกุม</h1>
+            </div>
+            <!-- Streak Indicator -->
+            <div class="flex items-center gap-1 bg-white/20 px-3 py-1 rounded-full transition-colors" id="streak-container">
+                <i class="fa-solid fa-fire text-brand-gold" id="fire-icon"></i>
+                <span class="text-sm font-bold" id="streak-count">0</span>
+                <span class="text-[10px]">วันติด</span>
+            </div>
+        </div>
+        <div class="text-center mt-2">
+            <h2 id="display-date" class="text-lg font-semibold">กำลังโหลด...</h2>
+            <div class="flex justify-center items-baseline gap-1 mt-1">
+                <span id="total-score" class="text-4xl font-bold text-white">0</span>
+                <span class="text-brand-light text-xs">/ 60 คะแนน</span>
+            </div>
+            <div class="flex justify-center gap-2 mt-2">
+                <div id="grade-display" class="inline-block px-3 py-1 rounded-full text-xs font-medium bg-white/20">ยังไม่ได้เริ่ม</div>
+                <div id="title-display" class="hidden inline-block px-3 py-1 rounded-full text-xs font-bold title-badge">
+                    <i class="fa-solid fa-award mr-1"></i> <span id="title-text">ผู้เริ่มต้น</span>
+                </div>
+            </div>
+        </div>
+    </header>
 
-  <!-- ============ HEADER ============ -->
-  <header class="header">
-    <div class="logo">👤</div>
-    <h1>สร้างประวัติส่วนตัว</h1>
-    <p>กรอกข้อมูลและอัปโหลดรูปภาพของคุณ</p>
-  </header>
+    <!-- Main Content -->
+    <div class="content-area">
+        
+        <!-- ================= TAB 1: TODAY ================= -->
+        <div id="tab-today" class="tab-content active">
+            
+            <!-- Activity Rings Dashboard -->
+            <div class="rings-container">
+                <!-- Daily Ring -->
+                <div class="ring-wrapper">
+                    <div class="progress-ring" id="ring-daily">
+                        <div class="ring-content">
+                            <span class="ring-value text-brand" id="ring-daily-val">0/8</span>
+                            <span class="ring-label">รายวัน</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Weekly Ring -->
+                <div class="ring-wrapper">
+                    <div class="progress-ring" id="ring-weekly">
+                        <div class="ring-content">
+                            <span class="ring-value text-blue-600" id="ring-weekly-val">0/4</span>
+                            <span class="ring-label">สัปดาห์</span>
+                        </div>
+                    </div>
+                </div>
 
-  <!-- ============ STEPPER ============ -->
-  <nav class="stepper" aria-label="ขั้นตอน">
-    <div class="step active" data-step="1">
-      <div class="step-dot">1</div>
-      <div class="step-label">ข้อมูล</div>
-    </div>
-    <div class="step-line" data-line="1"></div>
-    <div class="step" data-step="2">
-      <div class="step-dot">2</div>
-      <div class="step-label">รูปภาพ</div>
-    </div>
-    <div class="step-line" data-line="2"></div>
-    <div class="step" data-step="3">
-      <div class="step-dot">3</div>
-      <div class="step-label">ยืนยัน</div>
-    </div>
-    <div class="step-line" data-line="3"></div>
-    <div class="step" data-step="4">
-      <div class="step-dot">4</div>
-      <div class="step-label">สำเร็จ</div>
-    </div>
-  </nav>
+                <!-- Monthly Ring -->
+                <div class="ring-wrapper">
+                    <div class="progress-ring" id="ring-monthly">
+                        <div class="ring-content">
+                            <span class="ring-value text-amber-600" id="ring-monthly-val">0/4</span>
+                            <span class="ring-label">เดือน</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
 
-  <!-- ============ FORM CARD ============ -->
-  <div class="card">
+            <!-- Quote -->
+            <div class="bg-white rounded-xl p-4 shadow-sm border-l-4 border-brand-gold mb-4 text-center">
+                <p class="font-arabic text-xl text-brand-dark mb-1">أَحَبُّ الأَعْمَالِ إِلَى اللَّهِ أَدْوَمُهَا وَإِنْ قَلَّ</p>
+                <p class="text-[10px] text-gray-500">"การงานที่เป็นที่รักยิ่ง ณ อัลลอฮ์ คือการงานที่สม่ำเสมอ ถึงแม้จะเล็กน้อย"</p>
+            </div>
 
-    <!-- -------- STEP 1: ชื่อ -------- -->
-    <div class="step-panel active" data-panel="1">
-      <h2>ข้อมูลส่วนตัว</h2>
-      <p class="muted">กรอกชื่อ-นามสกุลจริงของคุณ</p>
+            <!-- Daily -->
+            <div class="bg-white rounded-xl p-4 shadow-sm mb-4">
+                <div class="flex justify-between items-center mb-3 border-b pb-2">
+                    <h3 class="font-semibold text-brand-dark text-sm"><i class="fa-solid fa-sun text-brand-gold mr-2"></i> เป้าหมายประจำวัน</h3>
+                    <span class="text-[10px] bg-brand-light text-brand-dark px-2 py-1 rounded">ข้อละ 1 คะแนน</span>
+                </div>
+                <div id="daily-list" class="space-y-1"></div>
+            </div>
 
-      <div class="field">
-        <label for="fullName">ชื่อ-นามสกุล</label>
-        <input type="text" id="fullName" placeholder="เช่น สมชาย ใจดี" autocomplete="name" maxlength="100">
-        <div class="field-error" id="nameError">กรุณากรอกชื่อ-นามสกุล</div>
-      </div>
+            <!-- Weekly -->
+            <div class="bg-white rounded-xl p-4 shadow-sm mb-4">
+                <div class="flex justify-between items-center mb-3 border-b pb-2">
+                    <h3 class="font-semibold text-brand-dark text-sm"><i class="fa-solid fa-calendar-week text-brand-gold mr-2"></i> เป้าหมายประจำสัปดาห์</h3>
+                    <span class="text-[10px] bg-brand-light text-brand-dark px-2 py-1 rounded">ข้อละ 1 คะแนน</span>
+                </div>
+                <div id="weekly-list" class="space-y-2"></div>
+            </div>
 
-      <div class="actions">
-        <button type="button" class="btn btn-primary" id="btnToStep2">ถัดไป →</button>
-      </div>
-    </div>
-
-    <!-- -------- STEP 2: รูปภาพ -------- -->
-    <div class="step-panel" data-panel="2">
-      <h2>รูปโปรไฟล์</h2>
-      <p class="muted">อัปโหลดรูปภาพของคุณ (ไม่เกิน 5 MB)</p>
-
-      <div class="dropzone" id="dropzone">
-        <input type="file" id="avatarFile" accept="image/*" hidden>
-
-        <div class="dropzone-empty" id="dropzoneEmpty">
-          <div class="dropzone-icon">📷</div>
-          <div class="dropzone-text">
-            <strong>คลิกเพื่อเลือกไฟล์</strong> หรือลากไฟล์มาวางที่นี่
-          </div>
-          <div class="dropzone-hint">PNG, JPG, WEBP • สูงสุด 5 MB</div>
+            <!-- Monthly -->
+            <div class="bg-white rounded-xl p-4 shadow-sm mb-4">
+                <div class="flex justify-between items-center mb-3 border-b pb-2">
+                    <h3 class="font-semibold text-brand-dark text-sm"><i class="fa-solid fa-calendar-alt text-brand-gold mr-2"></i> เป้าหมายประจำเดือน</h3>
+                    <span class="text-[10px] bg-brand-light text-brand-dark px-2 py-1 rounded">ทำสำเร็จ 1 ครั้ง/เดือน</span>
+                </div>
+                <div id="monthly-list" class="space-y-2"></div>
+            </div>
         </div>
 
-        <div class="dropzone-preview" id="dropzonePreview">
-          <img id="previewImg" alt="ตัวอย่างรูป">
-          <div class="dropzone-overlay">
-            <button type="button" class="btn btn-sm btn-light" id="btnChangeFile">🔄 เปลี่ยนรูป</button>
-          </div>
+        <!-- ================= TAB 2: CALENDAR ================= -->
+        <div id="tab-calendar" class="tab-content">
+            <div class="bg-white rounded-xl p-4 shadow-sm mb-4">
+                <div class="flex justify-between items-center mb-4">
+                    <button onclick="changeMonth(-1)" class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center hover:bg-gray-200"><i class="fa-solid fa-chevron-left text-xs"></i></button>
+                    <h3 id="calendar-month-year" class="font-semibold text-brand-dark text-sm">มกราคม 2027</h3>
+                    <button onclick="changeMonth(1)" class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center hover:bg-gray-200"><i class="fa-solid fa-chevron-right text-xs"></i></button>
+                </div>
+                
+                <div class="calendar-grid mb-2 text-center text-[10px] text-gray-500 font-medium">
+                    <div>อา.</div><div>จ.</div><div>อ.</div><div>พ.</div><div>พฤ.</div><div>ศ.</div><div>ส.</div>
+                </div>
+                
+                <div id="calendar-days" class="calendar-grid"></div>
+
+                <div class="flex justify-center gap-4 mt-4 text-[10px] text-gray-500">
+                    <div class="flex items-center gap-1"><div class="w-3 h-3 rounded bg-gray-200"></div> ไม่มีข้อมูล</div>
+                    <div class="flex items-center gap-1"><div class="w-3 h-3 rounded bg-green-300"></div> ทำบางส่วน</div>
+                    <div class="flex items-center gap-1"><div class="w-3 h-3 rounded bg-brand"></div> ครบถ้วน</div>
+                </div>
+            </div>
+            
+            <div id="history-detail" class="bg-white rounded-xl p-4 shadow-sm hidden">
+                <h3 class="font-semibold text-brand-dark text-sm mb-2 border-b pb-2">รายละเอียดวันที่เลือก</h3>
+                <p id="history-date-text" class="text-xs text-gray-500 mb-3"></p>
+                <div id="history-content" class="text-sm"></div>
+            </div>
         </div>
-      </div>
 
-      <div class="field-error" id="fileError">กรุณาเลือกไฟล์รูปภาพ</div>
+        <!-- ================= TAB 3: STATS ================= -->
+        <div id="tab-stats" class="tab-content">
+            <div class="bg-white rounded-xl p-4 shadow-sm mb-4">
+                <h3 class="font-semibold text-brand-dark text-sm mb-4 border-b pb-2"><i class="fa-solid fa-chart-pie text-brand-gold mr-2"></i> Radar Chart วิเคราะห์จุดอ่อน</h3>
+                <div class="relative h-64 w-full flex justify-center">
+                    <canvas id="radarChart"></canvas>
+                </div>
+            </div>
 
-      <div class="actions">
-        <button type="button" class="btn btn-secondary" id="btnBackTo1">← ย้อนกลับ</button>
-        <button type="button" class="btn btn-primary" id="btnToStep3">ถัดไป →</button>
-      </div>
+            <div class="bg-white rounded-xl p-4 shadow-sm mb-4">
+                <h3 class="font-semibold text-brand-dark text-sm mb-3"><i class="fa-solid fa-wand-magic-sparkles text-brand-gold mr-2"></i> AI วิเคราะห์พัฒนาการ</h3>
+                <div id="insight-list" class="space-y-2 text-xs text-gray-600"></div>
+            </div>
+            
+            <div class="bg-white rounded-xl p-4 shadow-sm mb-4 text-center">
+                <h3 class="font-semibold text-brand-dark text-sm mb-2">ส่งรายงานให้มุรับบีย์</h3>
+                <p class="text-xs text-gray-500 mb-3">สร้างไฟล์ PDF สรุปผล (ระบุชื่อคุณ, มุรับบีย์, และฉายา)</p>
+                <button onclick="generatePDF()" class="w-full bg-brand hover:bg-brand-dark text-white px-4 py-3 rounded-lg font-medium transition-colors shadow-md flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-file-pdf"></i> ดาวน์โหลดรายงาน (PDF)
+                </button>
+            </div>
+        </div>
+
+        <!-- ================= TAB 4: PROFILE ================= -->
+        <div id="tab-profile" class="tab-content">
+            <!-- Titles Display -->
+            <div class="bg-gradient-to-r from-amber-100 to-amber-200 rounded-xl p-5 shadow-sm mb-4 text-center border border-amber-300 relative overflow-hidden">
+                <div class="absolute -right-4 -top-4 opacity-10"><i class="fa-solid fa-medal text-8xl"></i></div>
+                <div class="w-16 h-16 bg-white rounded-full flex items-center justify-center mx-auto mb-2 shadow-md relative z-10">
+                    <i class="fa-solid fa-crown text-3xl text-amber-500"></i>
+                </div>
+                <p class="text-xs text-amber-800 font-medium mb-1 relative z-10">ระดับสถานะของคุณ</p>
+                <h2 class="text-xl font-bold text-amber-900 relative z-10" id="profile-title">ผู้เริ่มต้นแห่งความดี</h2>
+                <p class="text-xs text-amber-700 mt-1 relative z-10">Level <span id="profile-level">1</span> • คะแนนสะสม <span id="profile-total-score">0</span></p>
+            </div>
+
+            <div class="bg-white rounded-xl p-5 shadow-sm mb-4">
+                <h3 class="font-semibold text-brand-dark text-sm mb-4 border-b pb-2"><i class="fa-solid fa-user-circle text-brand-gold mr-2"></i> ข้อมูลส่วนตัว</h3>
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-xs text-gray-500 mb-1">ชื่อ - สกุล / ชื่อเล่น</label>
+                        <input type="text" id="input-name" class="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-brand" placeholder="เช่น อับดุลลอฮ์">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-gray-500 mb-1">ชื่อมุรับบีย์ (ผู้ดูแล)</label>
+                        <input type="text" id="input-murabbi" class="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-brand" placeholder="เช่น อ.อะหมัด">
+                    </div>
+                    <button onclick="saveProfile()" class="w-full bg-brand text-white py-2 rounded-lg text-sm hover:bg-brand-dark transition">บันทึกข้อมูล</button>
+                </div>
+            </div>
+
+            <!-- Notifications & PWA -->
+            <div class="bg-white rounded-xl p-5 shadow-sm mb-4">
+                <h3 class="font-semibold text-brand-dark text-sm mb-2 border-b pb-2"><i class="fa-solid fa-bell text-brand-gold mr-2"></i> การแจ้งเตือนอัจฉริยะ</h3>
+                <p class="text-xs text-gray-500 mb-3">ระบบจะเตือนคุณทุกวันเวลา 20:00 น. (ต้องอนุญาตสิทธิ์)</p>
+                <button onclick="requestNotificationPermission()" id="notify-btn" class="w-full bg-gray-100 text-gray-700 py-2 rounded-lg text-sm hover:bg-gray-200 transition flex justify-center items-center gap-2">
+                    <i class="fa-regular fa-bell"></i> เปิดใช้งานแจ้งเตือน
+                </button>
+            </div>
+
+            <div class="bg-white rounded-xl p-5 shadow-sm mb-4">
+                <h3 class="font-semibold text-red-500 text-sm mb-2 border-b pb-2"><i class="fa-solid fa-arrows-rotate mr-2"></i> รีเซ็ตชีวิตใหม่ (1 ปี)</h3>
+                <p class="text-xs text-gray-500 mb-4 leading-relaxed">
+                    เมื่อคุณทำครบ 1 ปี หรือต้องการเริ่มต้นใหม่ ระบบจะบันทึกประวัติและเริ่มรอบใหม่เพื่อพัฒนาตัวเองให้ดียิ่งขึ้น
+                </p>
+                <button onclick="confirmNewCycle()" class="w-full bg-red-50 text-red-600 border border-red-200 py-3 rounded-lg text-sm font-medium hover:bg-red-100 transition">
+                    เริ่มต้นรอบใหม่ (New Cycle)
+                </button>
+            </div>
+            
+            <div class="text-center text-[10px] text-gray-400 pb-4">
+                <p>Amaliyat Tracker v5.0 (Elegance & Rings)</p>
+            </div>
+        </div>
+
     </div>
 
-    <!-- -------- STEP 3: ตรวจสอบ -------- -->
-    <div class="step-panel" data-panel="3">
-      <h2>ตรวจสอบข้อมูล</h2>
-      <p class="muted">ตรวจสอบให้แน่ใจก่อนบันทึก</p>
-
-      <div class="review-card">
-        <img id="reviewImg" class="review-img" alt="รูปที่จะบันทึก">
-        <div>
-          <div class="review-label">ชื่อ-นามสกุล</div>
-          <div class="review-value" id="reviewName">—</div>
-        </div>
-      </div>
-
-      <div class="actions">
-        <button type="button" class="btn btn-secondary" id="btnBackTo2">← ย้อนกลับ</button>
-        <button type="button" class="btn btn-primary" id="btnSubmit">
-          <span>💾 บันทึกประวัติ</span>
+    <!-- Bottom Nav (Fixed) -->
+    <nav class="bottom-nav">
+        <button onclick="switchTab('today')" id="nav-today" class="nav-item active flex flex-col items-center justify-center w-full h-full gap-1">
+            <i class="fa-solid fa-house text-lg"></i><span class="text-[10px] font-medium">วันนี้</span>
         </button>
-      </div>
-    </div>
-
-    <!-- -------- STEP 4: สำเร็จ -------- -->
-    <div class="step-panel" data-panel="4">
-      <div class="success">
-        <div class="success-icon">✓</div>
-        <h2>บันทึกสำเร็จ!</h2>
-        <p class="muted">ประวัติส่วนตัวของคุณถูกบันทึกเรียบร้อย</p>
-
-        <div class="success-card">
-          <img id="successImg" class="success-img" alt="รูปโปรไฟล์">
-          <div>
-            <div class="review-label">ชื่อ-นามสกุล</div>
-            <div class="review-value" id="successName">—</div>
-          </div>
-        </div>
-
-        <div class="actions actions-center">
-          <button type="button" class="btn btn-secondary" id="btnNew">+ สร้างใหม่</button>
-          <a class="btn btn-primary" id="btnViewPhoto" target="_blank" rel="noopener">ดูรูปภาพ →</a>
-        </div>
-      </div>
-    </div>
-
-  </div>
-
-  <!-- ============ RECENT PROFILES ============ -->
-  <section class="section">
-    <div class="section-header">
-      <h2>รายชื่อล่าสุด</h2>
-      <button type="button" class="btn btn-sm btn-secondary" id="btnRefresh">↻ รีเฟรช</button>
-    </div>
-    <div class="profiles-grid" id="profilesGrid">
-      <div class="empty-state">กำลังโหลด...</div>
-    </div>
-  </section>
-
-  <!-- ============ DEBUG PANEL ============ -->
-  <details class="debug">
-    <summary>🔍 Debug Panel</summary>
-    <div class="debug-content">
-      <div class="debug-section">
-        <div class="debug-section-title">การเชื่อมต่อ</div>
-        <div id="debugStatus"></div>
-      </div>
-      <div class="debug-section">
-        <div class="debug-section-title">Log</div>
-        <div class="debug-logs" id="debugLogs"></div>
-      </div>
-      <div class="debug-actions">
-        <button type="button" id="btnRunTests">รันการทดสอบ</button>
-        <button type="button" id="btnClearLogs">ล้าง Log</button>
-      </div>
-    </div>
-  </details>
-
+        <button onclick="switchTab('calendar')" id="nav-calendar" class="nav-item flex flex-col items-center justify-center w-full h-full gap-1">
+            <i class="fa-solid fa-calendar-days text-lg"></i><span class="text-[10px] font-medium">ปฏิทิน</span>
+        </button>
+        <button onclick="switchTab('stats')" id="nav-stats" class="nav-item flex flex-col items-center justify-center w-full h-full gap-1">
+            <i class="fa-solid fa-chart-simple text-lg"></i><span class="text-[10px] font-medium">สถิติ</span>
+        </button>
+        <button onclick="switchTab('profile')" id="nav-profile" class="nav-item flex flex-col items-center justify-center w-full h-full gap-1">
+            <i class="fa-solid fa-user text-lg"></i><span class="text-[10px] font-medium">โปรไฟล์</span>
+        </button>
+    </nav>
 </div>
 
-<!-- Toast -->
-<div class="toast" id="toast"></div>
-
-<!-- SDK -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<!-- Modal: New Cycle -->
+<div id="new-cycle-modal" class="modal-overlay">
+    <div class="modal-content">
+        <div class="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+            <i class="fa-solid fa-seedling text-4xl text-green-600"></i>
+        </div>
+        <h2 class="text-xl font-bold text-brand-dark mb-2">ยินดีด้วย! ชีวิตที่ดียิ่งขึ้น</h2>
+        <p class="text-xs text-gray-600 mb-4 leading-relaxed">การเริ่มต้นใหม่ไม่ใช่การลบอดีต แต่คือการต่อยอดความดี คุณพร้อมที่จะเริ่มต้นเขียนประวัติศาสตร์ชีวิตที่ดีกว่าอดีตหรือไม่?</p>
+        <div class="font-arabic text-lg text-brand mb-4">فَإِنَّ مَعَ الْعُسْرِ يُسْرًا</div>
+        <p class="text-[10px] text-gray-500 italic mb-6">"แท้จริงหลังความยากลำบาก ย่อมมีความสะดวก"</p>
+        <div class="flex gap-2">
+            <button onclick="closeModal()" class="flex-1 bg-gray-100 text-gray-600 py-2 rounded-lg text-sm font-medium">ไว้ก่อน</button>
+            <button onclick="startNewCycle()" class="flex-1 bg-brand text-white py-2 rounded-lg text-sm font-medium">เริ่มรอบใหม่</button>
+        </div>
+    </div>
+</div>
 
 <script>
-/* ============================================================
-   CONFIG
-   ============================================================ */
-const CONFIG = {
-  url: 'https://pjuxtvkyeawikhyzqyzo.supabase.co',
-  key: 'sb_publishable_ENX1xfOAt8vUH0WwmRgyWg_7IwQdZCi',
-  bucket: 'avatars',
-  table: 'profiles',
-};
+    // --- 1. DATA DEFINITIONS ---
+    const dailyHabits = ["ทบทวนเจตนา (เหนียต) ก่อนเริ่มอ่าน/ทำกิจวัตร", "อัชฌัชเช้า-เย็น สม่ำเสมอ", "ละหมาดฟิรดตรงเวลา & วิตรุ", "ชอดาเกาะห์วันละ 1 ปอนด์", "อ่านอัลกุรอานอย่างน้อยวันละ 2 แผ่น", "ดูอาให้ตัวเองและพี่น้องประสบความสำเร็จ", "ละเว้นจากการทำมะอีซียะห์ (ก่อนนอน)", "ปลุกเพื่อนที่เผลอหลับเมื่อถึงเวลา"];
+    const weeklyHabits = ["ละหมาดตะฮัจญุด", "อ่านซูเราะห์อัลกะฮ์ฟี (วันศุกร์)", "ออกกำลังกายหนัก 30 นาที", "นั่งเอียะอ์ติกาฟที่มัสยิด 1 ชม."];
+    const monthlyHabits = ["อ่านอัลกุรอานจบ 1 ญุซ", "ถือศีลอดสุนัต 3 วัน", "บริจาคทานช่วยเหลือสังคม 1 ครั้ง", "ศึกษาหะดีษ/ตัฟซีร 1 บท"];
 
-const state = {
-  step: 1,
-  fullName: '',
-  file: null,
-  filePreviewUrl: null,
-  submitted: false,
-};
+    // State
+    let userData = { name: '', murabbi: '', startDate: new Date().toISOString(), totalScoreHistory: 0 };
+    let dataStore = {}; 
+    let calendarCurrentMonth = new Date().getMonth(); 
+    let calendarCurrentYear = new Date().getFullYear();
+    let radarChart;
 
-let supabase = null;
-
-/* ============================================================
-   DOM REFS
-   ============================================================ */
-const $ = (id) => document.getElementById(id);
-const fullNameInput = $('fullName');
-const fileInput = $('avatarFile');
-const dropzone = $('dropzone');
-const previewImg = $('previewImg');
-const dropzoneEmpty = $('dropzoneEmpty');
-const dropzonePreview = $('dropzonePreview');
-const nameError = $('nameError');
-const fileError = $('fileError');
-const toast = $('toast');
-
-/* ============================================================
-   STEP NAVIGATION
-   ============================================================ */
-function goToStep(n) {
-  state.step = n;
-  // panels
-  document.querySelectorAll('.step-panel').forEach(p => p.classList.remove('active'));
-  document.querySelector(`[data-panel="${n}"]`).classList.add('active');
-
-  // stepper
-  document.querySelectorAll('.step').forEach(s => {
-    const sn = parseInt(s.dataset.step, 10);
-    s.classList.toggle('active', sn === n);
-    s.classList.toggle('completed', sn < n);
-  });
-  document.querySelectorAll('.step-line').forEach(l => {
-    const ln = parseInt(l.dataset.line, 10);
-    l.classList.toggle('completed', ln < n);
-  });
-
-  // focus first input when entering step 1
-  if (n === 1) setTimeout(() => fullNameInput.focus(), 100);
-}
-
-/* ============================================================
-   VALIDATION
-   ============================================================ */
-function validateName() {
-  const v = fullNameInput.value.trim();
-  if (!v) {
-    fullNameInput.classList.add('invalid');
-    nameError.classList.add('show');
-    return false;
-  }
-  fullNameInput.classList.remove('invalid');
-  nameError.classList.remove('show');
-  state.fullName = v;
-  return true;
-}
-
-function validateFile() {
-  if (!state.file) {
-    dropzone.classList.add('invalid');
-    fileError.classList.add('show');
-    return false;
-  }
-  dropzone.classList.remove('invalid');
-  fileError.classList.remove('show');
-  return true;
-}
-
-/* ============================================================
-   FILE HANDLING
-   ============================================================ */
-function handleFile(file) {
-  if (!file) return;
-
-  if (!file.type.startsWith('image/')) {
-    showToast('ไฟล์ต้องเป็นรูปภาพเท่านั้น');
-    return;
-  }
-  if (file.size > 5 * 1024 * 1024) {
-    showToast('รูปภาพต้องมีขนาดไม่เกิน 5 MB');
-    return;
-  }
-
-  // revoke previous preview URL
-  if (state.filePreviewUrl) URL.revokeObjectURL(state.filePreviewUrl);
-
-  state.file = file;
-  state.filePreviewUrl = URL.createObjectURL(file);
-
-  previewImg.src = state.filePreviewUrl;
-  dropzoneEmpty.style.display = 'none';
-  dropzonePreview.classList.add('show');
-  dropzone.classList.remove('invalid');
-  fileError.classList.remove('show');
-
-  log('info', `เลือกไฟล์: ${file.name} (${(file.size / 1024).toFixed(1)} KB)`);
-}
-
-dropzone.addEventListener('click', (e) => {
-  if (e.target.closest('#btnChangeFile')) return;
-  fileInput.click();
-});
-
-fileInput.addEventListener('change', () => {
-  if (fileInput.files[0]) handleFile(fileInput.files[0]);
-});
-
-$('btnChangeFile').addEventListener('click', (e) => {
-  e.stopPropagation();
-  fileInput.click();
-});
-
-// Drag & drop
-['dragenter', 'dragover'].forEach(evt => {
-  dropzone.addEventListener(evt, (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    dropzone.classList.add('dragover');
-  });
-});
-['dragleave', 'drop'].forEach(evt => {
-  dropzone.addEventListener(evt, (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    dropzone.classList.remove('dragover');
-  });
-});
-dropzone.addEventListener('drop', (e) => {
-  const file = e.dataTransfer.files[0];
-  if (file) handleFile(file);
-});
-
-/* ============================================================
-   STEP BUTTONS
-   ============================================================ */
-$('btnToStep2').addEventListener('click', () => {
-  if (validateName()) goToStep(2);
-});
-
-$('btnBackTo1').addEventListener('click', () => goToStep(1));
-
-$('btnToStep3').addEventListener('click', () => {
-  if (!validateFile()) return;
-  // populate review
-  $('reviewImg').src = state.filePreviewUrl;
-  $('reviewName').textContent = state.fullName;
-  goToStep(3);
-});
-
-$('btnBackTo2').addEventListener('click', () => goToStep(2));
-
-$('btnNew').addEventListener('click', () => {
-  // reset form
-  fullNameInput.value = '';
-  state.fullName = '';
-  state.file = null;
-  if (state.filePreviewUrl) URL.revokeObjectURL(state.filePreviewUrl);
-  state.filePreviewUrl = null;
-  fileInput.value = '';
-  previewImg.src = '';
-  dropzoneEmpty.style.display = '';
-  dropzonePreview.classList.remove('show');
-  goToStep(1);
-});
-
-/* ============================================================
-   SUBMIT
-   ============================================================ */
-$('btnSubmit').addEventListener('click', async (e) => {
-  const btn = e.currentTarget;
-  if (!supabase) {
-    showToast('ยังไม่พร้อมใช้งาน กรุณารอสักครู่');
-    return;
-  }
-
-  btn.disabled = true;
-  btn.innerHTML = '<span class="spinner"></span><span>กำลังบันทึก...</span>';
-
-  try {
-    // 1. upload
-    const ext = state.file.name.split('.').pop().toLowerCase();
-    const fileName = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}.${ext}`;
-    log('info', `อัปโหลด ${fileName}`);
-
-    const { error: upErr } = await supabase.storage
-      .from(CONFIG.bucket)
-      .upload(fileName, state.file, { cacheControl: '3600', upsert: false });
-    if (upErr) throw new Error(`อัปโหลดล้มเหลว: ${upErr.message}`);
-
-    // 2. get public url
-    const { data: urlData } = supabase.storage
-      .from(CONFIG.bucket)
-      .getPublicUrl(fileName);
-    const publicURL = urlData.publicUrl;
-    log('success', 'อัปโหลดสำเร็จ');
-
-    // 3. insert
-    log('info', 'insert ลงตาราง ' + CONFIG.table);
-    const { error: insErr } = await supabase
-      .from(CONFIG.table)
-      .insert([{ full_name: state.fullName, avatar_url: publicURL }]);
-    if (insErr) throw new Error(`บันทึกไม่สำเร็จ: ${insErr.message}`);
-    log('success', 'insert สำเร็จ');
-
-    // 4. show success
-    $('successImg').src = publicURL;
-    $('successName').textContent = state.fullName;
-    $('btnViewPhoto').href = publicURL;
-    goToStep(4);
-    showToast('บันทึกสำเร็จ!', 'success');
-
-    // refresh list
-    loadRecentProfiles();
-
-  } catch (err) {
-    log('error', err.message);
-    showToast(err.message);
-  } finally {
-    btn.disabled = false;
-    btn.innerHTML = '<span>💾 บันทึกประวัติ</span>';
-  }
-});
-
-/* ============================================================
-   TOAST
-   ============================================================ */
-let toastTimer;
-function showToast(msg, type = 'error') {
-  toast.textContent = msg;
-  toast.className = 'toast show ' + type;
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toast.classList.remove('show'), 3200);
-}
-
-/* ============================================================
-   RECENT PROFILES
-   ============================================================ */
-async function loadRecentProfiles() {
-  const grid = $('profilesGrid');
-  if (!supabase) {
-    grid.innerHTML = '<div class="empty-state">ยังไม่พร้อมใช้งาน</div>';
-    return;
-  }
-
-  const { data, error } = await supabase
-    .from(CONFIG.table)
-    .select('id, full_name, avatar_url')
-    .order('id', { ascending: false })
-    .limit(12);
-
-  if (error) {
-    log('warn', 'โหลดรายชื่อไม่สำเร็จ (อาจยังไม่มี policy select)', error.message);
-    grid.innerHTML = `<div class="empty-state">ไม่สามารถโหลดรายชื่อได้<br><small>${escapeHtml(error.message)}</small></div>`;
-    return;
-  }
-
-  if (!data || data.length === 0) {
-    grid.innerHTML = '<div class="empty-state">ยังไม่มีข้อมูล</div>';
-    return;
-  }
-
-  grid.innerHTML = data.map(p => `
-    <div class="profile-card">
-      <img src="${escapeHtml(p.avatar_url || '')}" alt="" loading="lazy" onerror="this.style.background='#e5e7eb'">
-      <div class="name" title="${escapeHtml(p.full_name || '')}">${escapeHtml(p.full_name || '—')}</div>
-    </div>
-  `).join('');
-}
-
-$('btnRefresh').addEventListener('click', () => {
-  log('info', 'รีเฟรชรายชื่อ');
-  loadRecentProfiles();
-});
-
-/* ============================================================
-   DEBUG: LOG
-   ============================================================ */
-const logsEl = $('debugLogs');
-function log(level, msg) {
-  const time = new Date().toLocaleTimeString('th-TH', { hour12: false });
-  const el = document.createElement('div');
-  el.className = 'log-entry';
-  el.innerHTML = `
-    <span class="log-time">${time}</span>
-    <span class="log-level ${level}">${level.toUpperCase()}</span>
-    <span class="log-msg"></span>
-  `;
-  el.querySelector('.log-msg').textContent = msg;
-  logsEl.appendChild(el);
-  logsEl.scrollTop = logsEl.scrollHeight;
-  const fn = level === 'error' ? console.error : level === 'warn' ? console.warn : console.log;
-  fn(`[${level}]`, msg);
-}
-$('btnClearLogs').addEventListener('click', () => logsEl.innerHTML = '');
-
-/* ============================================================
-   DEBUG: STATUS ROWS
-   ============================================================ */
-const statusEl = $('debugStatus');
-function setDebugRow(id, label, value, status) {
-  let row = document.getElementById('row-' + id);
-  if (!row) {
-    row = document.createElement('div');
-    row.id = 'row-' + id;
-    row.className = 'debug-row';
-    row.innerHTML = `<span class="label"></span><span class="value"></span><span class="status"></span>`;
-    statusEl.appendChild(row);
-  }
-  row.querySelector('.label').textContent = label;
-  row.querySelector('.value').textContent = value;
-  const s = row.querySelector('.status');
-  s.textContent = { ok: 'OK', bad: 'FAIL', warn: 'WARN', loading: '...' }[status] || status;
-  s.className = 'status ' + status;
-}
-
-/* ============================================================
-   DEBUG: TESTS
-   ============================================================ */
-async function testBucket() {
-  setDebugRow('bucket', 'Bucket', CONFIG.bucket, 'loading');
-  const { error } = await supabase.storage.from(CONFIG.bucket).list('', { limit: 1 });
-  if (error) {
-    setDebugRow('bucket', 'Bucket', error.message.slice(0, 40), 'bad');
-    log('error', 'Bucket: ' + error.message);
-    return false;
-  }
-  setDebugRow('bucket', 'Bucket', 'พร้อมใช้งาน', 'ok');
-  log('success', 'Bucket พร้อมใช้งาน');
-  return true;
-}
-
-async function testTable() {
-  setDebugRow('table', 'Table', CONFIG.table, 'loading');
-  const { error } = await supabase.from(CONFIG.table).select('id', { head: true, count: 'exact' });
-  if (error && (error.code === '42P01' || error.message.includes('does not exist'))) {
-    setDebugRow('table', 'Table', 'ไม่พบตาราง', 'bad');
-    log('error', 'Table: ' + error.message);
-    return false;
-  }
-  if (error && error.message.includes('permission')) {
-    setDebugRow('table', 'Table', 'พบตาราง (RLS บล็อก select)', 'warn');
-    log('warn', 'Table: RLS บล็อก select');
-    return true;
-  }
-  if (error) {
-    setDebugRow('table', 'Table', error.message.slice(0, 40), 'bad');
-    log('error', 'Table: ' + error.message);
-    return false;
-  }
-  setDebugRow('table', 'Table', 'พร้อมใช้งาน', 'ok');
-  log('success', 'Table พร้อมใช้งาน');
-  return true;
-}
-
-async function testRLSInsert() {
-  setDebugRow('rls', 'RLS insert', 'กำลังทดสอบ', 'loading');
-  const { data, error } = await supabase
-    .from(CONFIG.table)
-    .insert([{ full_name: '__DEBUG_TEST__', avatar_url: '' }])
-    .select('id')
-    .single();
-  if (error) {
-    if (error.message.includes('row-level security') || error.code === '42501') {
-      setDebugRow('rls', 'RLS insert', 'RLS บล็อก insert', 'bad');
-      log('error', 'RLS บล็อก insert');
-    } else {
-      setDebugRow('rls', 'RLS insert', error.message.slice(0, 40), 'bad');
-      log('error', 'RLS: ' + error.message);
+    // --- 2. UTILITIES ---
+    function formatDateKey(date) { return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`; }
+    function formatThaiDate(date) {
+        const days = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
+        const months = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+        return `วัน${days[date.getDay()]}ที่ ${date.getDate()} ${months[date.getMonth()]} ${date.getFullYear() + 543}`;
     }
-    return false;
-  }
-  // cleanup
-  if (data?.id) await supabase.from(CONFIG.table).delete().eq('id', data.id);
-  setDebugRow('rls', 'RLS insert', '✓ insert ได้', 'ok');
-  log('success', 'RLS อนุญาต insert');
-  return true;
-}
 
-async function runTests() {
-  if (!supabase) { log('error', 'Supabase client ไม่พร้อม'); return; }
-  log('info', '===== เริ่มการทดสอบ =====');
-  setDebugRow('sdk', 'SDK', '✓ โหลดแล้ว', 'ok');
-  setDebugRow('client', 'Client', '✓ สร้างแล้ว', 'ok');
-  const bucketOk = await testBucket();
-  const tableOk = await testTable();
-  if (tableOk) await testRLSInsert();
-  log('info', '===== จบการทดสอบ =====');
-}
+    // --- 3. STORAGE & INITIALIZATION ---
+    function initApp() {
+        const savedUser = localStorage.getItem('amaliyatUser');
+        if (savedUser) {
+            userData = JSON.parse(savedUser);
+            document.getElementById('input-name').value = userData.name;
+            document.getElementById('input-murabbi').value = userData.murabbi;
+        } else {
+            userData.startDate = new Date().toISOString();
+            userData.totalScoreHistory = 0;
+            localStorage.setItem('amaliyatUser', JSON.stringify(userData));
+        }
+        
+        const savedData = localStorage.getItem('amaliyatData');
+        if (savedData) dataStore = JSON.parse(savedData);
 
-$('btnRunTests').addEventListener('click', runTests);
+        const today = new Date();
+        document.getElementById('display-date').innerText = formatThaiDate(today);
+        
+        const hour = today.getHours();
+        let greeting = "อัสลามุอะลัยกุม";
+        if (hour < 12) greeting = "สวัสดีตอนเช้า, อัสลามุอะลัยกุม";
+        else if (hour > 17) greeting = "สวัสดีตอนเย็น, อัสลามุอะลัยกุม";
+        document.getElementById('header-greeting').innerText = greeting + (userData.name ? `, ${userData.name}` : '');
 
-/* ============================================================
-   UTIL
-   ============================================================ */
-function escapeHtml(str) {
-  const d = document.createElement('div');
-  d.textContent = String(str ?? '');
-  return d.innerHTML;
-}
+        renderTodayView();
+        renderCalendar();
+        initChart();
+        checkCycleCompletion();
+        updateStreakAndTitle();
+        registerPWA();
+        
+        if ("Notification" in window && Notification.permission === "granted") {
+            document.getElementById('notify-btn').innerHTML = '<i class="fa-solid fa-bell"></i> เปิดใช้งานแล้ว';
+            document.getElementById('notify-btn').classList.replace('bg-gray-100', 'bg-brand');
+            document.getElementById('notify-btn').classList.replace('text-gray-700', 'text-white');
+        }
+    }
 
-/* ============================================================
-   BOOT
-   ============================================================ */
-window.addEventListener('DOMContentLoaded', async () => {
-  log('info', 'เริ่มต้นแอป');
+    function saveDataToStorage() { localStorage.setItem('amaliyatData', JSON.stringify(dataStore)); }
 
-  // wait for SDK
-  let tries = 0;
-  while (typeof window.supabase === 'undefined' && tries < 30) {
-    await new Promise(r => setTimeout(r, 100));
-    tries++;
-  }
+    function getDayData(date) {
+        const key = formatDateKey(date);
+        if (!dataStore[key]) {
+            dataStore[key] = { daily: new Array(8).fill(false), weekly: new Array(4).fill(false), monthly: new Array(4).fill(false) };
+        }
+        return dataStore[key];
+    }
 
-  if (typeof window.supabase === 'undefined') {
-    log('error', 'โหลด SDK ไม่สำเร็จ');
-    setDebugRow('sdk', 'SDK', 'โหลดไม่สำเร็จ', 'bad');
-    return;
-  }
+    // --- 4. ACTIVITY RINGS (Smartwatch Style) ---
+    function updateActivityRings(data) {
+        // รายวัน
+        const dailyCount = data.daily.filter(Boolean).length;
+        const dailyPercent = (dailyCount / 8) * 100;
+        document.getElementById('ring-daily').style.background = `conic-gradient(#0f766e ${dailyPercent}%, #e2e8f0 ${dailyPercent}%)`;
+        document.getElementById('ring-daily-val').innerText = `${dailyCount}/8`;
 
-  try {
-    supabase = window.supabase.createClient(CONFIG.url, CONFIG.key);
-    setDebugRow('sdk', 'SDK', '✓ โหลดแล้ว', 'ok');
-    setDebugRow('client', 'Client', '✓ สร้างแล้ว', 'ok');
-    log('success', 'Supabase client พร้อมใช้งาน');
+        // รายสัปดาห์
+        const weeklyCount = data.weekly.filter(Boolean).length;
+        const weeklyPercent = (weeklyCount / 4) * 100;
+        document.getElementById('ring-weekly').style.background = `conic-gradient(#2563eb ${weeklyPercent}%, #e2e8f0 ${weeklyPercent}%)`;
+        document.getElementById('ring-weekly-val').innerText = `${weeklyCount}/4`;
 
-    // auto-run tests
-    runTests();
+        // รายเดือน
+        const monthlyCount = data.monthly.filter(Boolean).length;
+        const monthlyPercent = (monthlyCount / 4) * 100;
+        document.getElementById('ring-monthly').style.background = `conic-gradient(#d97706 ${monthlyPercent}%, #e2e8f0 ${monthlyPercent}%)`;
+        document.getElementById('ring-monthly-val').innerText = `${monthlyCount}/4`;
+    }
 
-    // load recent
-    loadRecentProfiles();
-  } catch (e) {
-    setDebugRow('client', 'Client', e.message, 'bad');
-    log('error', 'สร้าง client ล้มเหลว: ' + e.message);
-  }
-});
+    // --- 5. STREAK & ELEGANT TITLES LOGIC ---
+    function calculateStreak() {
+        let streak = 0;
+        let checkDate = new Date();
+        
+        while (true) {
+            const key = formatDateKey(checkDate);
+            const data = dataStore[key];
+            
+            if (data && data.daily.every(Boolean)) {
+                streak++;
+                checkDate.setDate(checkDate.getDate() - 1);
+            } else {
+                if (formatDateKey(checkDate) === formatDateKey(new Date()) && streak === 0) {
+                    checkDate.setDate(checkDate.getDate() - 1);
+                    continue;
+                }
+                break;
+            }
+        }
+        return streak;
+    }
+
+    function updateStreakAndTitle() {
+        const streak = calculateStreak();
+        document.getElementById('streak-count').innerText = streak;
+        
+        if (streak > 0) {
+            document.getElementById('streak-container').classList.add('bg-brand-fire');
+            document.getElementById('streak-container').classList.remove('bg-white/20');
+            document.getElementById('fire-icon').classList.add('fire-icon');
+        }
+
+        // ฉายาที่มีความสง่างามและลึกซึ้ง (Elegant Titles)
+        let title = "ผู้เริ่มต้นแห่งความดี (Al-Mubtadi')";
+        let level = 1;
+        
+        if (streak >= 7) { title = "ผู้มั่นคงในสัจจะ (Al-Mustaqim)"; level = 2; }
+        if (streak >= 15) { title = "ผู้ขัดเกลาจิตใจ (Al-Mujahid)"; level = 3; }
+        if (streak >= 30) { title = "ผู้ยึดมั่นในสัญญา (Al-Wafiy)"; level = 4; }
+        if (streak >= 60) { title = "ผู้ภักดีต่ออัลลอฮ์ (Al-Abid)"; level = 5; }
+        if (streak >= 90) { title = "ผู้ใกล้ชิดพระเจ้า (Al-Muqarrab)"; level = 6; }
+        if (streak >= 180) { title = "ผู้สัตย์จริง (As-Siddiq)"; level = 7; }
+        if (streak >= 365) { title = "ผู้สมบูรณ์แบบแห่งอิบาดะฮ์ (Al-Kamil)"; level = 8; }
+
+        document.getElementById('title-text').innerText = title.split(' ')[0]; // เอาแค่คำแรกมาโชว์บน Header
+        document.getElementById('profile-title').innerText = title;
+        document.getElementById('profile-level').innerText = level;
+        document.getElementById('profile-total-score').innerText = userData.totalScoreHistory || 0;
+        
+        if (streak > 0) document.getElementById('title-display').classList.remove('hidden');
+    }
+
+    // --- 6. UI RENDERERS ---
+    function switchTab(tabId) {
+        document.querySelectorAll('.nav-item').forEach(btn => btn.classList.remove('active'));
+        document.getElementById(`nav-${tabId}`).classList.add('active');
+        document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+        document.getElementById(`tab-${tabId}`).classList.add('active');
+        if (tabId === 'stats') updateChartAndInsights();
+    }
+
+    function renderTodayView() {
+        const today = new Date();
+        const data = getDayData(today);
+        
+        const generateList = (habits, type, dataArray) => {
+            let html = '';
+            habits.forEach((habit, index) => {
+                html += `
+                    <div class="flex items-start gap-3 p-2 rounded-lg hover:bg-slate-50 transition-colors">
+                        <input type="checkbox" id="${type}-${index}" class="habit-checkbox mt-0.5" ${dataArray[index] ? 'checked' : ''} onchange="toggleHabit('${type}', ${index})">
+                        <label for="${type}-${index}" class="cursor-pointer text-xs text-gray-700 flex-1 leading-relaxed">${habit}</label>
+                    </div>`;
+            });
+            return html;
+        };
+
+        document.getElementById('daily-list').innerHTML = generateList(dailyHabits, 'daily', data.daily);
+        document.getElementById('weekly-list').innerHTML = generateList(weeklyHabits, 'weekly', data.weekly);
+        document.getElementById('monthly-list').innerHTML = generateList(monthlyHabits, 'monthly', data.monthly);
+
+        calculateScore(data);
+        updateActivityRings(data); // อัปเดตวงแหวน
+    }
+
+    function toggleHabit(type, index) {
+        const today = new Date();
+        const data = getDayData(today);
+        data[type][index] = !data[type][index];
+        
+        if (navigator.vibrate) navigator.vibrate(50);
+
+        if (data[type][index]) {
+            userData.totalScoreHistory = (userData.totalScoreHistory || 0) + 1;
+        } else {
+            userData.totalScoreHistory = Math.max(0, (userData.totalScoreHistory || 0) - 1);
+        }
+        localStorage.setItem('amaliyatUser', JSON.stringify(userData));
+
+        saveDataToStorage();
+        calculateScore(data);
+        updateStreakAndTitle(); 
+        updateActivityRings(data); // อัปเดตวงแหวนทันที
+        
+        if (type === 'daily' && data.daily.every(Boolean)) {
+            confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 }, colors: ['#0f766e', '#d97706', '#f3f4f6'] });
+            if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
+            new Notification("มาชาอัลลอฮ์!", { body: "คุณทำอามาลประจำวันครบ 8 ข้อแล้ว! รักษาความสม่ำเสมอนะครับ", icon: "https://cdn-icons-png.flaticon.com/512/3203/3203071.png" });
+        }
+    }
+
+    function calculateScore(data) {
+        const dailyScore = data.daily.filter(Boolean).length;
+        const weeklyScore = data.weekly.filter(Boolean).length;
+        const total = dailyScore + weeklyScore;
+
+        document.getElementById('total-score').innerText = total;
+
+        const gradeDisplay = document.getElementById('grade-display');
+        gradeDisplay.className = 'inline-block px-3 py-1 rounded-full text-xs font-medium transition-colors bg-white/20';
+        
+        if (total >= 52) { gradeDisplay.innerText = 'ดีมาก (52-60)'; gradeDisplay.classList.add('bg-green-500', 'text-white'); }
+        else if (total >= 42) { gradeDisplay.innerText = 'ดี (42-51)'; gradeDisplay.classList.add('bg-blue-400', 'text-white'); }
+        else if (total >= 30) { gradeDisplay.innerText = 'ทำไปเรื่อยๆ (30-41)'; gradeDisplay.classList.add('bg-yellow-400', 'text-gray-800'); }
+        else if (total > 0) { gradeDisplay.innerText = 'ต้องปรับปรุง (0-29)'; gradeDisplay.classList.add('bg-red-400', 'text-white'); }
+        else { gradeDisplay.innerText = 'ยังไม่ได้เริ่ม'; }
+    }
+
+    // --- 7. CALENDAR & CHART (ฟังก์ชันเดิม) ---
+    function renderCalendar() {
+        const calendarGrid = document.getElementById('calendar-days');
+        calendarGrid.innerHTML = '';
+        const monthNames = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+        document.getElementById('calendar-month-year').innerText = `${monthNames[calendarCurrentMonth]} ${calendarCurrentYear + 543}`;
+        
+        const daysInMonth = new Date(calendarCurrentYear, calendarCurrentMonth + 1, 0).getDate();
+        const firstDayOfMonth = new Date(calendarCurrentYear, calendarCurrentMonth, 1).getDay();
+
+        for (let i = 0; i < firstDayOfMonth; i++) {
+            calendarGrid.innerHTML += `<div class="calendar-day day-empty"></div>`;
+        }
+
+        const todayKey = formatDateKey(new Date());
+        for (let day = 1; day <= daysInMonth; day++) {
+            const currentDate = new Date(calendarCurrentYear, calendarCurrentMonth, day);
+            const dateKey = formatDateKey(currentDate);
+            const data = dataStore[dateKey];
+            let score = 0;
+            if (data) score = data.daily.filter(Boolean).length + data.weekly.filter(Boolean).length;
+            
+            let className = 'day-no-data';
+            if (score > 0 && score < 60) className = 'day-partial';
+            if (score === 60) className = 'day-full';
+            if (dateKey === todayKey) className += ' day-today';
+
+            calendarGrid.innerHTML += `<div class="calendar-day ${className}" onclick="viewHistoryDetail('${dateKey}')">${day}</div>`;
+        }
+    }
+
+    function changeMonth(direction) {
+        calendarCurrentMonth += direction;
+        if (calendarCurrentMonth < 0) { calendarCurrentMonth = 11; calendarCurrentYear--; }
+        if (calendarCurrentMonth > 11) { calendarCurrentMonth = 0; calendarCurrentYear++; }
+        renderCalendar();
+    }
+
+    function viewHistoryDetail(dateKey) {
+        const detailDiv = document.getElementById('history-detail');
+        detailDiv.classList.remove('hidden');
+        const [y, m, d] = dateKey.split('-');
+        const dateObj = new Date(y, m - 1, d);
+        document.getElementById('history-date-text').innerText = formatThaiDate(dateObj);
+        
+        const data = dataStore[dateKey];
+        if (!data) {
+            document.getElementById('history-content').innerHTML = `<p class="text-gray-400 italic text-center py-4">ไม่มีข้อมูลการบันทึกในวันนี้</p>`;
+            return;
+        }
+
+        let html = `<div class="grid grid-cols-1 gap-2">`;
+        html += `<div class="bg-gray-50 p-2 rounded"><h4 class="text-xs font-semibold text-gray-600 mb-1">ประจำวัน (${data.daily.filter(Boolean).length}/8)</h4><div class="flex flex-wrap gap-1">`;
+        data.daily.forEach((v, i) => { if(v) html += `<span class="bg-green-100 text-green-700 text-[10px] px-2 py-0.5 rounded">${dailyHabits[i].split(' ')[0]}</span>`; });
+        html += `</div></div></div>`;
+        document.getElementById('history-content').innerHTML = html;
+    }
+
+    function initChart() {
+        const ctx = document.getElementById('radarChart').getContext('2d');
+        radarChart = new Chart(ctx, {
+            type: 'radar',
+            data: {
+                labels: ['เหนียต', 'อัชกัร', 'ละหมาด', 'ศอดาเกาะห์', 'กุรอาน', 'ดูอา', 'ละเว้นบาป', 'ปลุกเพื่อน'],
+                datasets: [{
+                    label: 'ความสม่ำเสมอ (%)',
+                    data: [0, 0, 0, 0, 0, 0, 0, 0],
+                    backgroundColor: 'rgba(15, 118, 110, 0.2)', borderColor: 'rgba(15, 118, 110, 1)',
+                    pointBackgroundColor: '#d97706', pointBorderColor: '#fff', borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                scales: { r: { angleLines: { color: 'rgba(0, 0, 0, 0.05)' }, grid: { color: 'rgba(0, 0, 0, 0.05)' }, pointLabels: { font: { family: 'Kanit', size: 10 }, color: '#64748b' }, ticks: { display: false, min: 0, max: 100 } } },
+                plugins: { legend: { display: false } }
+            }
+        });
+    }
+
+    function updateChartAndInsights() {
+        const today = new Date();
+        const data = getDayData(today);
+        radarChart.data.datasets[0].data = data.daily.map(isChecked => isChecked ? 100 : Math.floor(Math.random() * 20));
+        radarChart.update();
+
+        const insightList = document.getElementById('insight-list');
+        insightList.innerHTML = '';
+        const missedHabits = dailyHabits.filter((_, i) => !data.daily[i]);
+        
+        if (missedHabits.length === 0) {
+            insightList.innerHTML = `<div class="p-3 bg-green-50 rounded border border-green-100 flex items-start gap-2"><i class="fa-solid fa-crown text-yellow-500 mt-0.5 text-lg"></i><p>ยอดเยี่ยม! คุณทำอามาลครบ 100% แล้ว ขออัลลอฮ์ตอบแทนความพยายามของคุณนะครับ</p></div>`;
+        } else {
+            const firstMissed = missedHabits[0].split(' ')[0];
+            insightList.innerHTML = `
+                <div class="p-2 bg-blue-50 rounded border border-blue-100 flex items-start gap-2"><i class="fa-solid fa-chart-line text-blue-500 mt-0.5"></i><p>วันนี้คุณทำสำเร็จ ${8 - missedHabits.length}/8 ข้อ</p></div>
+                <div class="p-2 bg-amber-50 rounded border border-amber-100 flex items-start gap-2"><i class="fa-solid fa-triangle-exclamation text-amber-500 mt-0.5"></i><p>จุดที่ควรเสริมคือ: <strong>"${firstMissed}"</strong> ลองหาเวลาเพิ่มสักนิดนะครับ</p></div>`;
+        }
+    }
+
+    // --- 8. PROFILE, PDF, NEW CYCLE, PWA (ฟังก์ชันเดิม) ---
+    function saveProfile() {
+        userData.name = document.getElementById('input-name').value || 'ไม่ระบุชื่อ';
+        userData.murabbi = document.getElementById('input-murabbi').value || 'ไม่ระบุมุรับบีย์';
+        localStorage.setItem('amaliyatUser', JSON.stringify(userData));
+        document.getElementById('header-greeting').innerText = "อัสลามุอะลัยกุม" + (userData.name !== 'ไม่ระบุชื่อ' ? `, ${userData.name}` : '');
+        alert("บันทึกข้อมูลส่วนตัวเรียบร้อยแล้ว");
+    }
+
+    function generatePDF() {
+        const today = new Date();
+        const data = getDayData(today);
+        const score = data.daily.filter(Boolean).length + data.weekly.filter(Boolean).length;
+        const currentTitle = document.getElementById('profile-title').innerText;
+        const streak = calculateStreak();
+
+        const pdfContainer = document.createElement('div');
+        pdfContainer.style.padding = '30px';
+        pdfContainer.style.fontFamily = 'Kanit, sans-serif';
+        pdfContainer.style.color = '#333';
+        
+        pdfContainer.innerHTML = `
+            <div style="text-align: center; margin-bottom: 20px; border-bottom: 2px solid #0f766e; padding-bottom: 10px;">
+                <h1 style="color: #0f766e; margin: 0 0 5px 0; font-size: 24px;">รายงานติดตามอามาลียาต</h1>
+                <p style="color: #666; font-size: 14px; margin: 0;">ประจำวันที่ ${formatThaiDate(today)}</p>
+            </div>
+            <div style="display: flex; justify-content: space-between; margin-bottom: 20px; background: #f8fafc; padding: 15px; border-radius: 8px;">
+                <div>
+                    <p style="margin: 0; font-size: 12px; color: #666;">ชื่อผู้ปฏิบัติ:</p>
+                    <p style="margin: 5px 0 0 0; font-weight: bold; font-size: 16px;">${userData.name || '...'}</p>
+                    <p style="margin: 2px 0 0 0; font-size: 12px; color: #d97706;">สถานะ: ${currentTitle}</p>
+                </div>
+                <div style="text-align: right;">
+                    <p style="margin: 0; font-size: 12px; color: #666;">มุรับบีย์:</p>
+                    <p style="margin: 5px 0 0 0; font-weight: bold; font-size: 16px;">${userData.murabbi || '...'}</p>
+                    <p style="margin: 2px 0 0 0; font-size: 12px; color: #ea580c;">🔥 Streak: ${streak} วันติด</p>
+                </div>
+            </div>
+            <div style="background: #0f766e; color: white; padding: 15px; border-radius: 8px; margin-bottom: 20px; text-align: center;">
+                <h2 style="margin: 0; font-size: 20px;">คะแนนรวม: ${score} / 60</h2>
+                <p style="margin: 5px 0 0 0; font-size: 14px;">ระดับ: ${document.getElementById('grade-display').innerText}</p>
+            </div>
+            <div style="margin-bottom: 20px;">
+                <h3 style="border-bottom: 1px solid #ccc; padding-bottom: 5px; color: #0f766e; font-size: 16px;">เป้าหมายประจำวัน (Daily)</h3>
+                <ul style="list-style: none; padding: 0; margin-top: 10px;">
+                    ${dailyHabits.map((h, i) => `<li style="padding: 4px 0; font-size: 12px; color: ${data.daily[i] ? '#0f766e' : '#999'};">${data.daily[i] ? '✅' : '⬜'} ${h}</li>`).join('')}
+                </ul>
+            </div>
+            <div style="text-align: center; margin-top: 40px; font-size: 12px; color: #888; border-top: 1px solid #eee; padding-top: 10px;">
+                <p style="font-family: 'Amiri', serif; font-size: 16px; color: #0f766e;">أَحَبُّ الأَعْمَالِ إِلَى اللَّهِ أَدْوَمُهَا وَإِنْ قَلَّ</p>
+            </div>
+        `;
+
+        const opt = {
+            margin: 10, filename: `รายงาน_${userData.name || 'อามาล'}_${formatDateKey(today)}.pdf`,
+            image: { type: 'jpeg', quality: 0.98 }, html2canvas: { scale: 2 }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+        };
+        html2pdf().set(opt).from(pdfContainer).save();
+    }
+
+    function checkCycleCompletion() {
+        if (!userData.startDate) return;
+        if (Math.floor((new Date() - new Date(userData.startDate)) / (1000 * 60 * 60 * 24)) >= 365) {
+            document.getElementById('new-cycle-modal').classList.add('active');
+        }
+    }
+    function confirmNewCycle() { document.getElementById('new-cycle-modal').classList.add('active'); }
+    function closeModal() { document.getElementById('new-cycle-modal').classList.remove('active'); }
+    function startNewCycle() {
+        dataStore = {}; saveDataToStorage();
+        userData.startDate = new Date().toISOString(); userData.totalScoreHistory = 0;
+        localStorage.setItem('amaliyatUser', JSON.stringify(userData));
+        closeModal(); renderTodayView(); renderCalendar(); updateStreakAndTitle();
+        confetti({ particleCount: 200, spread: 100, origin: { y: 0.4 }, colors: ['#0f766e', '#d97706', '#f3f4f6'] });
+        setTimeout(() => alert("เริ่มต้นรอบใหม่แล้ว! ขอให้ปีนี้เป็นปีที่ดีที่สุดของคุณ อินชาอัลลอฮ์"), 500);
+    }
+
+    function registerPWA() {
+        const manifest = {
+            "name": "Amaliyat Tracker", "short_name": "Amaliyat", "start_url": ".", "display": "standalone",
+            "background_color": "#0f766e", "theme_color": "#0f766e",
+            "icons": [{ "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSI1MCIgZmlsbD0iIzBmNzY2ZSIvPjx0ZXh0IHg9IjUwIiB5PSI2NSIgZm9udC1zaXplPSI1MCIgZmlsbD0id2hpdGUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJBcmlhbCI+8J+MvzwvdGV4dD48L3N2Zz4=", "sizes": "512x512", "type": "image/svg+xml" }]
+        };
+        const manifestBlob = new Blob([JSON.stringify(manifest)], {type: 'application/json'});
+        document.getElementById('manifest-link').setAttribute('href', URL.createObjectURL(manifestBlob));
+
+        if ('serviceWorker' in navigator) {
+            const swCode = `
+                self.addEventListener('install', (e) => { self.skipWaiting(); });
+                self.addEventListener('activate', (e) => { e.waitUntil(clients.claim()); });
+            `;
+            navigator.serviceWorker.register(URL.createObjectURL(new Blob([swCode], {type: 'application/javascript'}))).catch(()=>{});
+        }
+    }
+
+    function requestNotificationPermission() {
+        if (!("Notification" in window)) { alert("เบราว์เซอร์ไม่รองรับ"); return; }
+        Notification.requestPermission().then(permission => {
+            if (permission === "granted") {
+                document.getElementById('notify-btn').innerHTML = '<i class="fa-solid fa-bell"></i> เปิดใช้งานแล้ว';
+                document.getElementById('notify-btn').classList.replace('bg-gray-100', 'bg-brand');
+                document.getElementById('notify-btn').classList.replace('text-gray-700', 'text-white');
+                alert("เปิดใช้งานแล้ว! ระบบจะเตือนเวลา 20:00 น.");
+                setInterval(() => {
+                    const now = new Date();
+                    if (now.getHours() === 20 && now.getMinutes() === 0) {
+                        if (localStorage.getItem('lastNotifiedDate') !== formatDateKey(now)) {
+                            new Notification("Amaliyat Tracker 🌙", { body: "ถึงเวลาตรวจสอบอามาลก่อนนอนแล้วนะครับ!", icon: "https://cdn-icons-png.flaticon.com/512/3203/3203071.png" });
+                            localStorage.setItem('lastNotifiedDate', formatDateKey(now));
+                        }
+                    }
+                }, 60000);
+            }
+        });
+    }
+
+    window.onload = () => { initApp(); };
 </script>
-
 </body>
 </html>
