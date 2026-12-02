@@ -1,865 +1,112 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="th">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Amaliyat Tracker - ชีวิตใหม่กับอัลลอฮ์</title>
-    
-    <!-- PWA Settings -->
-    <meta name="theme-color" content="#0f766e">
-    <link rel="manifest" id="manifest-link">
-    
-    <!-- Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
-    
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: { 
-                        sans: ['Kanit', 'sans-serif'], 
-                        arabic: ['Amiri', 'serif'] 
-                    },
-                    colors: {
-                        brand: { light: '#e6f4ea', DEFAULT: '#0f766e', dark: '#064e3b', gold: '#d97706', fire: '#ea580c' }
-                    }
-                }
-            }
-        }
-    </script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0f766e"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="description" content="ติดตามอามาล สร้างความสม่ำเสมอในทุกวัน"><title>Amaliyat Tracker — Offline HTML</title>
 
-    <!-- Font Awesome -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    
-    <!-- Libraries -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
 
-    <style>
-        /* ล็อคหน้าจอให้สูงเท่ามือถือ (Dynamic Viewport Height) */
-        html, body { height: 100%; margin: 0; overflow: hidden; background-color: #e5e7eb; }
-        
-        #app-container { 
-            width: 100%; max-width: 480px; height: 100dvh; 
-            background-color: #f8fafc; 
-            position: relative; 
-            box-shadow: 0 0 20px rgba(0,0,0,0.1); 
-            display: flex; flex-direction: column; 
-            margin: 0 auto;
-            overflow: hidden;
-        }
-
-        /* พื้นที่เนื้อหาตรงกลาง (Scroll ได้) */
-        .content-area { 
-            flex: 1; 
-            overflow-y: auto; 
-            padding: 1rem 1rem 100px 1rem; 
-            -webkit-overflow-scrolling: touch;
-        }
-        
-        /* Bottom Nav (ติดล่างตลอดเวลา) */
-        .bottom-nav {
-            position: fixed;
-            bottom: 0;
-            left: 50%;
-            transform: translateX(-50%);
-            width: 100%;
-            max-width: 480px;
-            background: rgba(255, 255, 255, 0.95);
-            backdrop-filter: blur(10px);
-            border-top: 1px solid #e2e8f0;
-            display: flex;
-            justify-content: space-around;
-            align-items: center;
-            height: 70px;
-            z-index: 999;
-            padding-bottom: env(safe-area-inset-bottom);
-        }
-
-        /* --- Activity Rings (Smartwatch Style) --- */
-        .rings-container {
-            display: flex;
-            justify-content: space-around;
-            align-items: center;
-            background: #ffffff;
-            border-radius: 20px;
-            padding: 20px 10px;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
-            margin-bottom: 1rem;
-        }
-        
-        .ring-wrapper {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .progress-ring {
-            width: 85px;
-            height: 85px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            position: relative;
-            /* สีพื้นหลังของวงแหวน (Track) */
-            background: #e2e8f0; 
-            transition: background 0.5s ease;
-        }
-
-        /* วงในสีขาวเพื่อทำให้เป็นรูปโดนัท */
-        .progress-ring::before {
-            content: '';
-            position: absolute;
-            width: 70px;
-            height: 70px;
-            background: white;
-            border-radius: 50%;
-            z-index: 1;
-        }
-
-        .ring-content {
-            position: relative;
-            z-index: 2;
-            text-align: center;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .ring-value { font-weight: 700; font-size: 1.1rem; line-height: 1; }
-        .ring-label { font-size: 0.6rem; color: #64748b; margin-top: 2px; }
-
-        /* Streak Fire Animation */
-        .fire-icon { color: #ea580c; animation: flicker 1.5s infinite alternate; }
-        @keyframes flicker {
-            0% { transform: scale(1); opacity: 1; text-shadow: 0 0 5px #ea580c; }
-            50% { transform: scale(1.1); opacity: 0.9; text-shadow: 0 0 15px #f97316; }
-            100% { transform: scale(1); opacity: 1; text-shadow: 0 0 5px #ea580c; }
-        }
-        
-        /* Custom Checkbox */
-        .habit-checkbox { appearance: none; width: 24px; height: 24px; border: 2px solid #cbd5e1; border-radius: 6px; cursor: pointer; position: relative; transition: all 0.2s ease; flex-shrink: 0; }
-        .habit-checkbox:checked { background-color: #0f766e; border-color: #0f766e; animation: pop 0.3s ease; }
-        .habit-checkbox:checked::after { content: '✓'; position: absolute; color: white; font-size: 16px; top: 50%; left: 50%; transform: translate(-50%, -50%); font-weight: bold; }
-        @keyframes pop { 0% { transform: scale(1); } 50% { transform: scale(1.2); } 100% { transform: scale(1); } }
-
-        /* Calendar */
-        .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
-        .calendar-day { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: 8px; font-size: 0.8rem; font-weight: 500; cursor: pointer; transition: all 0.2s; }
-        .day-empty { background: transparent; cursor: default; }
-        .day-no-data { background: #f1f5f9; color: #94a3b8; }
-        .day-partial { background: #a7f3d0; color: #064e3b; }
-        .day-full { background: #0f766e; color: white; }
-        .day-today { border: 2px solid #d97706; box-shadow: 0 0 5px rgba(217, 119, 6, 0.5); }
-        
-        /* Tabs & Nav */
-        .tab-content { display: none; animation: fadeIn 0.3s ease; }
-        .tab-content.active { display: block; }
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-        .nav-item { color: #94a3b8; transition: all 0.2s; }
-        .nav-item.active { color: #0f766e; transform: translateY(-2px); }
-        .nav-item.active i { animation: bounce 0.5s; }
-        @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
-
-        /* Modal */
-        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); display: flex; justify-content: center; align-items: center; z-index: 1000; opacity: 0; pointer-events: none; transition: all 0.3s ease; }
-        .modal-overlay.active { opacity: 1; pointer-events: auto; }
-        .modal-content { background: white; border-radius: 20px; padding: 24px; width: 90%; max-width: 360px; text-align: center; transform: scale(0.9); transition: all 0.3s ease; max-height: 90vh; overflow-y: auto;}
-        .modal-overlay.active .modal-content { transform: scale(1); }
-        
-        /* Title Badge */
-        .title-badge { background: linear-gradient(135deg, #fef08a, #f59e0b); color: #78350f; border: 1px solid #d97706; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
-    </style>
-</head>
-<body>
-
-<div id="app-container">
-    <!-- Header -->
-    <header class="bg-brand text-white px-5 pt-5 pb-4 rounded-b-3xl shadow-lg relative z-10 shrink-0">
-        <div class="flex justify-between items-center mb-1">
-            <div class="flex items-center gap-2">
-                <i class="fa-solid fa-book-open text-brand-light"></i>
-                <h1 class="text-xs font-light opacity-90" id="header-greeting">อัสลามุอะลัยกุม</h1>
-            </div>
-            <!-- Streak Indicator -->
-            <div class="flex items-center gap-1 bg-white/20 px-3 py-1 rounded-full transition-colors" id="streak-container">
-                <i class="fa-solid fa-fire text-brand-gold" id="fire-icon"></i>
-                <span class="text-sm font-bold" id="streak-count">0</span>
-                <span class="text-[10px]">วันติด</span>
-            </div>
-        </div>
-        <div class="text-center mt-2">
-            <h2 id="display-date" class="text-lg font-semibold">กำลังโหลด...</h2>
-            <div class="flex justify-center items-baseline gap-1 mt-1">
-                <span id="total-score" class="text-4xl font-bold text-white">0</span>
-                <span class="text-brand-light text-xs">/ 60 คะแนน</span>
-            </div>
-            <div class="flex justify-center gap-2 mt-2">
-                <div id="grade-display" class="inline-block px-3 py-1 rounded-full text-xs font-medium bg-white/20">ยังไม่ได้เริ่ม</div>
-                <div id="title-display" class="hidden inline-block px-3 py-1 rounded-full text-xs font-bold title-badge">
-                    <i class="fa-solid fa-award mr-1"></i> <span id="title-text">ผู้เริ่มต้น</span>
-                </div>
-            </div>
-        </div>
-    </header>
-
-    <!-- Main Content -->
-    <div class="content-area">
-        
-        <!-- ================= TAB 1: TODAY ================= -->
-        <div id="tab-today" class="tab-content active">
-            
-            <!-- Activity Rings Dashboard -->
-            <div class="rings-container">
-                <!-- Daily Ring -->
-                <div class="ring-wrapper">
-                    <div class="progress-ring" id="ring-daily">
-                        <div class="ring-content">
-                            <span class="ring-value text-brand" id="ring-daily-val">0/8</span>
-                            <span class="ring-label">รายวัน</span>
-                        </div>
-                    </div>
-                </div>
-                
-                <!-- Weekly Ring -->
-                <div class="ring-wrapper">
-                    <div class="progress-ring" id="ring-weekly">
-                        <div class="ring-content">
-                            <span class="ring-value text-blue-600" id="ring-weekly-val">0/4</span>
-                            <span class="ring-label">สัปดาห์</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Monthly Ring -->
-                <div class="ring-wrapper">
-                    <div class="progress-ring" id="ring-monthly">
-                        <div class="ring-content">
-                            <span class="ring-value text-amber-600" id="ring-monthly-val">0/4</span>
-                            <span class="ring-label">เดือน</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Quote -->
-            <div class="bg-white rounded-xl p-4 shadow-sm border-l-4 border-brand-gold mb-4 text-center">
-                <p class="font-arabic text-xl text-brand-dark mb-1">أَحَبُّ الأَعْمَالِ إِلَى اللَّهِ أَدْوَمُهَا وَإِنْ قَلَّ</p>
-                <p class="text-[10px] text-gray-500">"การงานที่เป็นที่รักยิ่ง ณ อัลลอฮ์ คือการงานที่สม่ำเสมอ ถึงแม้จะเล็กน้อย"</p>
-            </div>
-
-            <!-- Daily -->
-            <div class="bg-white rounded-xl p-4 shadow-sm mb-4">
-                <div class="flex justify-between items-center mb-3 border-b pb-2">
-                    <h3 class="font-semibold text-brand-dark text-sm"><i class="fa-solid fa-sun text-brand-gold mr-2"></i> เป้าหมายประจำวัน</h3>
-                    <span class="text-[10px] bg-brand-light text-brand-dark px-2 py-1 rounded">ข้อละ 1 คะแนน</span>
-                </div>
-                <div id="daily-list" class="space-y-1"></div>
-            </div>
-
-            <!-- Weekly -->
-            <div class="bg-white rounded-xl p-4 shadow-sm mb-4">
-                <div class="flex justify-between items-center mb-3 border-b pb-2">
-                    <h3 class="font-semibold text-brand-dark text-sm"><i class="fa-solid fa-calendar-week text-brand-gold mr-2"></i> เป้าหมายประจำสัปดาห์</h3>
-                    <span class="text-[10px] bg-brand-light text-brand-dark px-2 py-1 rounded">ข้อละ 1 คะแนน</span>
-                </div>
-                <div id="weekly-list" class="space-y-2"></div>
-            </div>
-
-            <!-- Monthly -->
-            <div class="bg-white rounded-xl p-4 shadow-sm mb-4">
-                <div class="flex justify-between items-center mb-3 border-b pb-2">
-                    <h3 class="font-semibold text-brand-dark text-sm"><i class="fa-solid fa-calendar-alt text-brand-gold mr-2"></i> เป้าหมายประจำเดือน</h3>
-                    <span class="text-[10px] bg-brand-light text-brand-dark px-2 py-1 rounded">ทำสำเร็จ 1 ครั้ง/เดือน</span>
-                </div>
-                <div id="monthly-list" class="space-y-2"></div>
-            </div>
-        </div>
-
-        <!-- ================= TAB 2: CALENDAR ================= -->
-        <div id="tab-calendar" class="tab-content">
-            <div class="bg-white rounded-xl p-4 shadow-sm mb-4">
-                <div class="flex justify-between items-center mb-4">
-                    <button onclick="changeMonth(-1)" class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center hover:bg-gray-200"><i class="fa-solid fa-chevron-left text-xs"></i></button>
-                    <h3 id="calendar-month-year" class="font-semibold text-brand-dark text-sm">มกราคม 2027</h3>
-                    <button onclick="changeMonth(1)" class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center hover:bg-gray-200"><i class="fa-solid fa-chevron-right text-xs"></i></button>
-                </div>
-                
-                <div class="calendar-grid mb-2 text-center text-[10px] text-gray-500 font-medium">
-                    <div>อา.</div><div>จ.</div><div>อ.</div><div>พ.</div><div>พฤ.</div><div>ศ.</div><div>ส.</div>
-                </div>
-                
-                <div id="calendar-days" class="calendar-grid"></div>
-
-                <div class="flex justify-center gap-4 mt-4 text-[10px] text-gray-500">
-                    <div class="flex items-center gap-1"><div class="w-3 h-3 rounded bg-gray-200"></div> ไม่มีข้อมูล</div>
-                    <div class="flex items-center gap-1"><div class="w-3 h-3 rounded bg-green-300"></div> ทำบางส่วน</div>
-                    <div class="flex items-center gap-1"><div class="w-3 h-3 rounded bg-brand"></div> ครบถ้วน</div>
-                </div>
-            </div>
-            
-            <div id="history-detail" class="bg-white rounded-xl p-4 shadow-sm hidden">
-                <h3 class="font-semibold text-brand-dark text-sm mb-2 border-b pb-2">รายละเอียดวันที่เลือก</h3>
-                <p id="history-date-text" class="text-xs text-gray-500 mb-3"></p>
-                <div id="history-content" class="text-sm"></div>
-            </div>
-        </div>
-
-        <!-- ================= TAB 3: STATS ================= -->
-        <div id="tab-stats" class="tab-content">
-            <div class="bg-white rounded-xl p-4 shadow-sm mb-4">
-                <h3 class="font-semibold text-brand-dark text-sm mb-4 border-b pb-2"><i class="fa-solid fa-chart-pie text-brand-gold mr-2"></i> Radar Chart วิเคราะห์จุดอ่อน</h3>
-                <div class="relative h-64 w-full flex justify-center">
-                    <canvas id="radarChart"></canvas>
-                </div>
-            </div>
-
-            <div class="bg-white rounded-xl p-4 shadow-sm mb-4">
-                <h3 class="font-semibold text-brand-dark text-sm mb-3"><i class="fa-solid fa-wand-magic-sparkles text-brand-gold mr-2"></i> AI วิเคราะห์พัฒนาการ</h3>
-                <div id="insight-list" class="space-y-2 text-xs text-gray-600"></div>
-            </div>
-            
-            <div class="bg-white rounded-xl p-4 shadow-sm mb-4 text-center">
-                <h3 class="font-semibold text-brand-dark text-sm mb-2">ส่งรายงานให้มุรับบีย์</h3>
-                <p class="text-xs text-gray-500 mb-3">สร้างไฟล์ PDF สรุปผล (ระบุชื่อคุณ, มุรับบีย์, และฉายา)</p>
-                <button onclick="generatePDF()" class="w-full bg-brand hover:bg-brand-dark text-white px-4 py-3 rounded-lg font-medium transition-colors shadow-md flex items-center justify-center gap-2">
-                    <i class="fa-solid fa-file-pdf"></i> ดาวน์โหลดรายงาน (PDF)
-                </button>
-            </div>
-        </div>
-
-        <!-- ================= TAB 4: PROFILE ================= -->
-        <div id="tab-profile" class="tab-content">
-            <!-- Titles Display -->
-            <div class="bg-gradient-to-r from-amber-100 to-amber-200 rounded-xl p-5 shadow-sm mb-4 text-center border border-amber-300 relative overflow-hidden">
-                <div class="absolute -right-4 -top-4 opacity-10"><i class="fa-solid fa-medal text-8xl"></i></div>
-                <div class="w-16 h-16 bg-white rounded-full flex items-center justify-center mx-auto mb-2 shadow-md relative z-10">
-                    <i class="fa-solid fa-crown text-3xl text-amber-500"></i>
-                </div>
-                <p class="text-xs text-amber-800 font-medium mb-1 relative z-10">ระดับสถานะของคุณ</p>
-                <h2 class="text-xl font-bold text-amber-900 relative z-10" id="profile-title">ผู้เริ่มต้นแห่งความดี</h2>
-                <p class="text-xs text-amber-700 mt-1 relative z-10">Level <span id="profile-level">1</span> • คะแนนสะสม <span id="profile-total-score">0</span></p>
-            </div>
-
-            <div class="bg-white rounded-xl p-5 shadow-sm mb-4">
-                <h3 class="font-semibold text-brand-dark text-sm mb-4 border-b pb-2"><i class="fa-solid fa-user-circle text-brand-gold mr-2"></i> ข้อมูลส่วนตัว</h3>
-                <div class="space-y-4">
-                    <div>
-                        <label class="block text-xs text-gray-500 mb-1">ชื่อ - สกุล / ชื่อเล่น</label>
-                        <input type="text" id="input-name" class="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-brand" placeholder="เช่น อับดุลลอฮ์">
-                    </div>
-                    <div>
-                        <label class="block text-xs text-gray-500 mb-1">ชื่อมุรับบีย์ (ผู้ดูแล)</label>
-                        <input type="text" id="input-murabbi" class="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-brand" placeholder="เช่น อ.อะหมัด">
-                    </div>
-                    <button onclick="saveProfile()" class="w-full bg-brand text-white py-2 rounded-lg text-sm hover:bg-brand-dark transition">บันทึกข้อมูล</button>
-                </div>
-            </div>
-
-            <!-- Notifications & PWA -->
-            <div class="bg-white rounded-xl p-5 shadow-sm mb-4">
-                <h3 class="font-semibold text-brand-dark text-sm mb-2 border-b pb-2"><i class="fa-solid fa-bell text-brand-gold mr-2"></i> การแจ้งเตือนอัจฉริยะ</h3>
-                <p class="text-xs text-gray-500 mb-3">ระบบจะเตือนคุณทุกวันเวลา 20:00 น. (ต้องอนุญาตสิทธิ์)</p>
-                <button onclick="requestNotificationPermission()" id="notify-btn" class="w-full bg-gray-100 text-gray-700 py-2 rounded-lg text-sm hover:bg-gray-200 transition flex justify-center items-center gap-2">
-                    <i class="fa-regular fa-bell"></i> เปิดใช้งานแจ้งเตือน
-                </button>
-            </div>
-
-            <div class="bg-white rounded-xl p-5 shadow-sm mb-4">
-                <h3 class="font-semibold text-red-500 text-sm mb-2 border-b pb-2"><i class="fa-solid fa-arrows-rotate mr-2"></i> รีเซ็ตชีวิตใหม่ (1 ปี)</h3>
-                <p class="text-xs text-gray-500 mb-4 leading-relaxed">
-                    เมื่อคุณทำครบ 1 ปี หรือต้องการเริ่มต้นใหม่ ระบบจะบันทึกประวัติและเริ่มรอบใหม่เพื่อพัฒนาตัวเองให้ดียิ่งขึ้น
-                </p>
-                <button onclick="confirmNewCycle()" class="w-full bg-red-50 text-red-600 border border-red-200 py-3 rounded-lg text-sm font-medium hover:bg-red-100 transition">
-                    เริ่มต้นรอบใหม่ (New Cycle)
-                </button>
-            </div>
-            
-            <div class="text-center text-[10px] text-gray-400 pb-4">
-                <p>Amaliyat Tracker v5.0 (Elegance & Rings)</p>
-            </div>
-        </div>
-
-    </div>
-
-    <!-- Bottom Nav (Fixed) -->
-    <nav class="bottom-nav">
-        <button onclick="switchTab('today')" id="nav-today" class="nav-item active flex flex-col items-center justify-center w-full h-full gap-1">
-            <i class="fa-solid fa-house text-lg"></i><span class="text-[10px] font-medium">วันนี้</span>
-        </button>
-        <button onclick="switchTab('calendar')" id="nav-calendar" class="nav-item flex flex-col items-center justify-center w-full h-full gap-1">
-            <i class="fa-solid fa-calendar-days text-lg"></i><span class="text-[10px] font-medium">ปฏิทิน</span>
-        </button>
-        <button onclick="switchTab('stats')" id="nav-stats" class="nav-item flex flex-col items-center justify-center w-full h-full gap-1">
-            <i class="fa-solid fa-chart-simple text-lg"></i><span class="text-[10px] font-medium">สถิติ</span>
-        </button>
-        <button onclick="switchTab('profile')" id="nav-profile" class="nav-item flex flex-col items-center justify-center w-full h-full gap-1">
-            <i class="fa-solid fa-user text-lg"></i><span class="text-[10px] font-medium">โปรไฟล์</span>
-        </button>
-    </nav>
-</div>
-
-<!-- Modal: New Cycle -->
-<div id="new-cycle-modal" class="modal-overlay">
-    <div class="modal-content">
-        <div class="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-            <i class="fa-solid fa-seedling text-4xl text-green-600"></i>
-        </div>
-        <h2 class="text-xl font-bold text-brand-dark mb-2">ยินดีด้วย! ชีวิตที่ดียิ่งขึ้น</h2>
-        <p class="text-xs text-gray-600 mb-4 leading-relaxed">การเริ่มต้นใหม่ไม่ใช่การลบอดีต แต่คือการต่อยอดความดี คุณพร้อมที่จะเริ่มต้นเขียนประวัติศาสตร์ชีวิตที่ดีกว่าอดีตหรือไม่?</p>
-        <div class="font-arabic text-lg text-brand mb-4">فَإِنَّ مَعَ الْعُسْرِ يُسْرًا</div>
-        <p class="text-[10px] text-gray-500 italic mb-6">"แท้จริงหลังความยากลำบาก ย่อมมีความสะดวก"</p>
-        <div class="flex gap-2">
-            <button onclick="closeModal()" class="flex-1 bg-gray-100 text-gray-600 py-2 rounded-lg text-sm font-medium">ไว้ก่อน</button>
-            <button onclick="startNewCycle()" class="flex-1 bg-brand text-white py-2 rounded-lg text-sm font-medium">เริ่มรอบใหม่</button>
-        </div>
-    </div>
-</div>
-
+<style>
+:root{--green:#0f766e;--green-dark:#115e59;--mint:#e8f4f0;--gold:#c99b55;--ink:#193331;--muted:#788b87;--line:#e7eeeb;--paper:#f7faf9;--white:#fff;--shadow:0 8px 28px #173d3310}*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--paper);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}body{padding-bottom:calc(78px + env(safe-area-inset-bottom))}button,input,select{font:inherit}button{cursor:pointer}.app{width:100%;max-width:620px;margin:auto;min-height:100dvh;background:var(--paper);position:relative}.top{padding:calc(17px + env(safe-area-inset-top)) 20px 20px;background:linear-gradient(145deg,#0f766e,#155e59);color:white;border-radius:0 0 27px 27px;box-shadow:0 8px 24px #0f766e20}.topline{display:flex;justify-content:space-between;align-items:center;gap:8px}.topactions{display:flex;align-items:center;gap:7px}.topicon{border:1px solid #ffffff55;background:#ffffff18;color:white;border-radius:10px;padding:7px 10px;font-size:15px}.scoremeta{font-size:11px;opacity:.88;margin-top:4px}.quote{min-height:140px}.quote .source{font-size:10px;color:var(--gold);margin-top:7px}.quote .reflection{font-size:11px;color:var(--ink);background:#f7faf9;border-radius:10px;padding:9px;margin-top:10px;line-height:1.6}.weeksummary{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.weeksummary .stat{padding:11px}.weeksummary b{font-size:19px}.fullscreen-active .app{max-width:none;min-height:100dvh}.haptic{touch-action:manipulation}.dhikr-tap{min-height:100px;border-radius:22px;box-shadow:0 5px 0 #0b5e56,0 12px 22px #0f766e20;user-select:none;-webkit-user-select:none}.dhikr-tap:active{transform:translateY(3px);box-shadow:0 2px 0 #0b5e56}.brand{font-size:12px;letter-spacing:.3px;opacity:.9}.streak{background:#ffffff20;padding:6px 12px;border-radius:30px;font-size:12px}.date{font-size:13px;opacity:.8;margin-top:18px}.scoreline{display:flex;align-items:baseline;gap:7px;margin-top:2px}.score{font-size:42px;line-height:1.2;font-weight:600;letter-spacing:-1px}.score small{font-size:12px;font-weight:400;opacity:.75;letter-spacing:0}.grade{font-size:11px;background:#ffffff20;padding:4px 10px;border-radius:20px;display:inline-block;margin-top:7px}.main{padding:17px 15px 20px}.rings{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;background:white;padding:16px 8px;border-radius:20px;box-shadow:var(--shadow);margin-bottom:14px}.ringbox{display:flex;align-items:center;flex-direction:column;gap:7px}.ring{width:82px;height:82px;border-radius:50%;display:grid;place-items:center;position:relative;background:conic-gradient(var(--ring) var(--pct),#edf2f0 0);transition:background .8s cubic-bezier(.2,.8,.2,1)}.ring:before{content:'';position:absolute;inset:7px;background:white;border-radius:50%}.ringtext{position:relative;text-align:center;font-size:16px;font-weight:600}.ringtext small{display:block;font-size:10px;color:var(--muted);font-weight:400}.ringlabel{font-size:11px;color:var(--muted)}.quote,.panel,.insight,.profilecard{background:white;border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:13px;box-shadow:var(--shadow)}.quote{text-align:center;border-left:3px solid var(--gold)}.arabic{font-family:"Noto Naskh Arabic", "Traditional Arabic", serif;font-size:23px;color:var(--green-dark);direction:rtl}.translation{font-size:11px;color:var(--muted);margin-top:4px}.panelhead{display:flex;justify-content:space-between;align-items:center;padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:8px}.panelhead h3{font-size:14px;margin:0;font-weight:500}.panelhead span{font-size:10px;color:var(--muted);background:var(--paper);padding:4px 8px;border-radius:20px}.habit{display:flex;align-items:flex-start;gap:11px;padding:11px 3px;border-bottom:1px solid #f0f4f2;animation:rise .35s both}.habit:last-child{border:0}.check{appearance:none;width:22px;height:22px;border:1.6px solid #c8d5d0;border-radius:7px;flex-shrink:0;margin:1px 0 0;position:relative;transition:.2s;background:white}.check:checked{background:var(--green);border-color:var(--green);animation:pop .28s}.check:checked:after{content:'✓';position:absolute;color:white;font-size:15px;left:4px;top:-1px}.habit label{font-size:12px;line-height:1.65;flex:1;cursor:pointer}.habit.done label{color:#94a6a0;text-decoration:line-through}.bottom{position:fixed;z-index:10;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:620px;display:grid;grid-template-columns:repeat(5,1fr);height:calc(68px + env(safe-area-inset-bottom));padding:7px 8px env(safe-area-inset-bottom);background:#ffffffed;backdrop-filter:blur(16px);border-top:1px solid var(--line)}.nav{border:0;background:none;color:#9aaba6;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;font-size:10px}.nav .ico{font-size:19px;line-height:1.2}.nav.active{color:var(--green);font-weight:600}.page{display:none;animation:fade .28s}.page.active{display:block}.sectiontitle{font-size:15px;margin:4px 2px 13px;font-weight:500}.calendar-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px}.iconbtn,.secondary{border:1px solid var(--line);background:white;border-radius:11px;padding:8px 12px;color:var(--ink)}.calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center}.calgrid .weekday{font-size:10px;color:var(--muted);padding:5px 0}.calday{aspect-ratio:1;border:0;border-radius:10px;background:#f0f4f2;color:#93a49e;font-size:12px}.calday.partial{background:#bde5d7;color:#145b4c}.calday.full{background:var(--green);color:white}.calday.today{outline:2px solid var(--gold);outline-offset:1px}.statsgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stat{background:white;border:1px solid var(--line);border-radius:15px;padding:14px}.stat b{font-size:23px;color:var(--green)}.stat span{display:block;font-size:11px;color:var(--muted)}.barrow{display:flex;align-items:center;gap:9px;margin:12px 0;font-size:11px}.bar{height:8px;border-radius:20px;background:#edf2f0;flex:1;overflow:hidden}.bar i{display:block;height:100%;background:var(--green);border-radius:20px;transition:width .6s}.field{width:100%;border:1px solid var(--line);background:#fbfdfc;padding:11px 12px;border-radius:11px;font-size:13px;margin:5px 0 12px;outline:none}.field:focus{border-color:var(--green)}.btn{min-height:44px;width:100%;border:0;border-radius:12px;background:var(--green);color:white;padding:12px;font-size:13px;font-weight:500}.btn:disabled{opacity:.5}.btn.light{background:var(--mint);color:var(--green-dark)}.btnrow{display:flex;gap:8px}.btnrow>*{flex:1}.muted{font-size:11px;color:var(--muted);line-height:1.6}.status{font-size:11px;padding:9px 11px;border-radius:10px;background:var(--mint);color:var(--green-dark);margin:8px 0}.hidden{display:none!important}.toast{position:fixed;bottom:90px;left:50%;transform:translate(-50%,15px);opacity:0;background:#173d36;color:white;border-radius:30px;padding:10px 17px;font-size:12px;z-index:30;transition:.25s;white-space:nowrap;pointer-events:none}.toast.show{opacity:1;transform:translate(-50%,0)}.modal{position:fixed;inset:0;background:#102b27a6;display:none;align-items:center;justify-content:center;padding:20px;z-index:40}.modal.show{display:flex}.modalbox{background:white;border-radius:20px;padding:22px;width:min(100%,380px);text-align:center}.badge{display:inline-block;border-radius:30px;background:#f8f0df;color:#916a2e;padding:5px 10px;font-size:11px;margin-top:7px}.empty{text-align:center;padding:22px;color:var(--muted);font-size:12px}@keyframes fade{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}@keyframes rise{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}@keyframes pop{50%{transform:scale(1.18)}}@media(min-width:700px){body{padding:20px 0 30px}.app{min-height:calc(100dvh - 40px);border-radius:25px;overflow:hidden;box-shadow:0 15px 55px #183e3318}.bottom{bottom:20px;border-radius:0 0 25px 25px}.top{border-radius:0 0 27px 27px}}@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+@media(max-width:699px){.app{width:100vw;max-width:none;min-height:100svh}.main{padding-left:13px;padding-right:13px}.bottom{max-width:none}.top{border-radius:0 0 23px 23px}.check{width:25px;height:25px}}
+</style></head>
+<body><div class="app">
+<header class="top"><div class="topline"><div class="brand">☾ &nbsp; AMALIYAT TRACKER</div><div class="topactions"><div class="streak">🔥 <b id="streak">0</b> วันต่อเนื่อง</div><button class="topicon haptic" id="fullscreenBtn" aria-label="เต็มหน้าจอ" title="เต็มหน้าจอ">⛶</button></div></div><div class="date" id="todayDate"></div><div class="scoreline"><div class="score" id="score">0</div><small> / 60 คะแนน · สัปดาห์นี้</small></div><div class="scoremeta" id="scorePercent">0% ของเป้าหมายรายสัปดาห์</div><div class="badge" id="rank">ผู้เริ่มต้นแห่งความดี</div></header>
+<main class="main">
+<section class="page active" id="page-today"><div class="rings"><div class="ringbox"><div class="ring" id="ring-d" style="--ring:#0f766e;--pct:0%"><div class="ringtext" id="ring-d-t">0/8<small>รายวัน</small></div></div><div class="ringlabel">Daily</div></div><div class="ringbox"><div class="ring" id="ring-w" style="--ring:#528cbd;--pct:0%"><div class="ringtext" id="ring-w-t">0/4<small>รายสัปดาห์</small></div></div><div class="ringlabel">Weekly</div></div></div>
+<div class="quote"><div class="muted" style="margin-bottom:7px">🌿 อายะฮ์และหะดีษเพื่อขัดเกลาจิตใจประจำวัน</div><div class="arabic" id="dailyTextArabic"></div><div class="translation" id="dailyTextThai"></div><div class="source" id="dailyTextSource"></div><div class="reflection" id="dailyReflection"></div></div>
+<div class="panel"><div class="panelhead"><h3>☀️ เป้าหมายประจำวัน</h3><span>ข้อละ 1 คะแนน</span></div><div id="dailyList"></div></div>
+<div class="panel"><div class="panelhead"><h3>◷ เป้าหมายประจำสัปดาห์</h3><span>ทำให้สำเร็จในสัปดาห์นี้</span></div><div id="weeklyList"></div></div>
+</section>
+<section class="page" id="page-calendar"><h3 class="sectiontitle">ประวัติอามาล</h3><div class="panel"><div class="calendar-head"><button class="iconbtn" id="prevMonth">‹</button><b id="monthTitle"></b><button class="iconbtn" id="nextMonth">›</button></div><div class="calgrid" id="calendar"></div><div class="muted" style="text-align:center;margin-top:12px">เทา: ไม่มีข้อมูล · เขียวอ่อน: ทำบางส่วน · เขียวเข้ม: ครบทุกเป้าหมายรายวัน</div></div><div class="panel" id="historyPanel"><b style="font-size:13px">เลือกวันที่เพื่อดูรายละเอียด</b><div class="empty">แตะวันที่บนปฏิทิน</div></div></section>
+<section class="page" id="page-stats"><h3 class="sectiontitle">ภาพรวมพัฒนาการ</h3><div class="statsgrid"><div class="stat"><b id="statDays">0</b><span>วันที่มีการบันทึก</span></div><div class="stat"><b id="statTotal">0</b><span>คะแนนสะสม</span></div><div class="stat"><b id="statBest">0</b><span>สถิติ streak สูงสุด</span></div><div class="stat"><b id="statRate">0%</b><span>ความสม่ำเสมอรายวัน</span></div></div><div class="panel" style="margin-top:13px"><b style="font-size:13px">ความคืบหน้าคะแนน</b><div class="weeksummary"><div class="stat"><b id="weekScoreStat">0/60</b><span>คะแนนสัปดาห์นี้</span></div><div class="stat"><b id="fourWeekScoreStat">0/240</b><span>คะแนนสะสม 4 สัปดาห์ล่าสุด</span></div></div><p class="muted">คะแนนคำนวณอัตโนมัติจากรายการที่ทำสำเร็จ โดยสัปดาห์เริ่มวันเสาร์</p></div><div class="panel"><b style="font-size:13px">ความสม่ำเสมอแต่ละอามาล</b><div id="habitStats"></div></div><div class="panel"><b style="font-size:13px">ส่งออกรายงาน PDF</b><p class="muted">เลือกแบบรายงานที่ต้องการ ระบบจะเปิดหน้าพิมพ์เพื่อบันทึกหรือส่งต่อเป็น PDF</p><div class="btnrow"><button class="btn" id="printDailyBtn">สร้าง PDF รายวัน</button><button class="btn light" id="printWeeklyBtn">สร้าง PDF รายสัปดาห์</button></div><p class="muted">สัปดาห์นับวันเสาร์เป็นวันแรก และวันศุกร์เป็นวันสุดท้าย</p></div></section>
+<section class="page" id="page-tools"><h3 class="sectiontitle">เครื่องมืออิบาดะฮ์</h3>
+<div class="panel"><div class="panelhead"><h3>📿 ลูกประคำดิจิทัล</h3><span>Dhikr Counter</span></div><label class="muted" for="dhikrPreset">เลือกซิกรฺ</label><select class="field" id="dhikrPreset"><option value="سُبْحَانَ اللَّهِ">سُبْحَانَ اللَّهِ · ซุบฮานัลลอฮ์</option><option value="الْحَمْدُ لِلَّهِ">الْحَمْدُ لِلَّهِ · อัลฮัมดุลิลลาฮ์</option><option value="اللَّهُ أَكْبَرُ">اللَّهُ أَكْبَرُ · อัลลอฮุอักบัร</option><option value="أَسْتَغْفِرُ اللَّهَ">أَسْتَغْفِرُ اللَّهَ · อัสตัฆฟิรุลลอฮ์</option><option value="لَا إِلَهَ إِلَّا اللَّهُ">لَا إِلَهَ إِلَّا اللَّهُ · ลาอิลาฮะอิลลัลลอฮ์</option></select><div style="text-align:center;padding:12px"><div class="arabic" id="dhikrText">سُبْحَانَ اللَّهِ</div><div id="dhikrCount" style="font-size:54px;font-weight:650;color:var(--green);line-height:1.3">0</div><div class="muted">จำนวนครั้ง</div></div><div class="btnrow"><button class="btn" id="dhikrTap" style="font-size:16px;padding:17px">＋ นับ 1 ครั้ง</button><button class="btn light" id="dhikrReset" style="max-width:105px">รีเซ็ต</button></div><p class="muted">ตัวนับจะบันทึกจำนวนแยกตามซิกรฺไว้ในอุปกรณ์นี้</p></div>
+<div class="panel"><div class="panelhead"><h3>🕌 เวลาละหมาดในอียิปต์</h3><span id="prayerDate">วันนี้</span></div><label class="muted" for="prayerCity">เลือกเมือง</label><select class="field" id="prayerCity"><option value="Cairo">القاهرة · ไคโร</option><option value="Giza">الجيزة · กีซา</option><option value="Alexandria">الإسكندرية · อเล็กซานเดรีย</option><option value="Mansoura">المنصورة · มันศูเราะฮ์</option><option value="Tanta">طنطا · ตันฏอ</option><option value="Port Said">بورسعيد · พอร์ตซาอิด</option><option value="Suez">السويس · สุเอซ</option><option value="Aswan">أسوان · อัสวาน</option></select><div id="prayerTimes" class="statsgrid"><div class="empty" style="grid-column:1/-1">กดโหลดเวลาละหมาดเพื่อดึงเวลาของวันนี้</div></div><button class="btn light" id="loadPrayer">โหลดเวลาละหมาด</button><p class="muted">ใช้ข้อมูลจาก AlAdhan โดยเลือกวิธีคำนวณ Egyptian General Authority of Survey (Method 5) ต้องเชื่อมต่ออินเทอร์เน็ต เวลาจริงอาจต่างกันตามประกาศของมัสยิดในพื้นที่</p></div>
+<div class="panel"><b style="font-size:13px">🪞 มุหาซะบะฮ์ — محاسبة النفس</b><p class="muted">ใช้เวลาสั้น ๆ ก่อนนอนทบทวนตัวเองด้วยความจริงใจ ไม่ใช่เพื่อตำหนิตัวเอง แต่เพื่อกลับไปสู่อัลลอฮ์และปรับปรุงวันพรุ่งนี้</p><div class="muted" style="line-height:1.9">١. วันนี้ฉันรักษาสิทธิของอัลลอฮ์และผู้คนได้ดีเพียงใด؟<br>٢. มีคำพูดหรือการกระทำใดที่ควรเตาบะฮ์หรือแก้ไข؟<br>٣. พรุ่งนี้ฉันจะเริ่มต้นความดีข้อใดให้สม่ำเสมอ؟</div><textarea class="field" id="dailyNote" rows="4" placeholder="สิ่งที่ฉันได้เรียนรู้ / สิ่งที่ต้องเตาบะฮ์ / ความดีที่ตั้งใจทำพรุ่งนี้..."></textarea><button class="btn light" id="saveNote">บันทึกการทบทวนวันนี้</button></div>
+</section>
+<section class="page" id="page-profile"><h3 class="sectiontitle">โปรไฟล์และการตั้งค่า</h3><div class="panel"><b style="font-size:13px">ข้อมูลส่วนตัว</b><label class="muted">ชื่อผู้ปฏิบัติ</label><input class="field" id="name" placeholder="ชื่อของคุณ"><label class="muted">ชื่อมุรับบีย์</label><input class="field" id="murabbi" placeholder="ชื่อผู้ดูแล"><button class="btn" id="saveProfile">บันทึกข้อมูล</button></div>
+<div class="panel"><b style="font-size:13px">💾 การจัดเก็บข้อมูล</b><p class="muted">เวอร์ชันนี้บันทึกข้อมูลไว้ในเบราว์เซอร์ของอุปกรณ์โดยอัตโนมัติ ไม่ต้องสมัครสมาชิกหรือเชื่อมต่ออินเทอร์เน็ต ข้อมูลจะไม่ซิงก์ไปยังอุปกรณ์อื่น</p><div class="status" id="syncStatus">● โหมดใช้งานในเครื่อง · บันทึกอัตโนมัติ</div><p class="muted">แนะนำให้ส่งออกไฟล์สำรองเป็นประจำ เพื่อป้องกันข้อมูลสูญหายเมื่อเปลี่ยนอุปกรณ์หรือล้างข้อมูลเบราว์เซอร์</p></div>
+<div class="panel"><b style="font-size:13px">สำรองข้อมูลด้วยไฟล์</b><p class="muted">ดาวน์โหลดไฟล์ JSON เก็บไว้ หรือกู้คืนข้อมูลจากไฟล์สำรอง</p><div class="btnrow"><button class="btn light" id="exportData">ส่งออกข้อมูล</button><button class="btn light" id="importData">นำเข้าข้อมูล</button></div><input type="file" id="importFile" accept="application/json" hidden></div>
+<div class="panel"><b style="font-size:13px">เริ่มรอบใหม่</b><p class="muted">การเริ่มรอบใหม่จะเก็บไฟล์สำรองไว้ให้ดาวน์โหลดก่อนล้างข้อมูลในเครื่อง</p><button class="btn" style="background:#9b6158" id="newCycle">เริ่มรอบใหม่</button></div><p class="muted" style="text-align:center">Amaliyat Tracker · HTML Offline Edition · ความสม่ำเสมอสำคัญกว่าความสมบูรณ์แบบ</p></section>
+</main><nav class="bottom"><button class="nav active" data-page="today"><span class="ico">⌂</span>วันนี้</button><button class="nav" data-page="calendar"><span class="ico">▦</span>ปฏิทิน</button><button class="nav" data-page="stats"><span class="ico">⌁</span>สถิติ</button><button class="nav" data-page="tools"><span class="ico">📿</span>เครื่องมือ</button><button class="nav" data-page="profile"><span class="ico">◉</span>โปรไฟล์</button></nav></div><div class="toast" id="toast"></div>
 <script>
-    // --- 1. DATA DEFINITIONS ---
-    const dailyHabits = ["ทบทวนเจตนา (เหนียต) ก่อนเริ่มอ่าน/ทำกิจวัตร", "อัชฌัชเช้า-เย็น สม่ำเสมอ", "ละหมาดฟิรดตรงเวลา & วิตรุ", "ชอดาเกาะห์วันละ 1 ปอนด์", "อ่านอัลกุรอานอย่างน้อยวันละ 2 แผ่น", "ดูอาให้ตัวเองและพี่น้องประสบความสำเร็จ", "ละเว้นจากการทำมะอีซียะห์ (ก่อนนอน)", "ปลุกเพื่อนที่เผลอหลับเมื่อถึงเวลา"];
-    const weeklyHabits = ["ละหมาดตะฮัจญุด", "อ่านซูเราะห์อัลกะฮ์ฟี (วันศุกร์)", "ออกกำลังกายหนัก 30 นาที", "นั่งเอียะอ์ติกาฟที่มัสยิด 1 ชม."];
-    const monthlyHabits = ["อ่านอัลกุรอานจบ 1 ญุซ", "ถือศีลอดสุนัต 3 วัน", "บริจาคทานช่วยเหลือสังคม 1 ครั้ง", "ศึกษาหะดีษ/ตัฟซีร 1 บท"];
+const DAILY=['ทบทวนเจตนา (เหนียต) ก่อนเริ่มอ่านหรือทำกิจวัตร','อัซการเช้า–เย็นอย่างสม่ำเสมอ','ละหมาดฟัรฎูตรงเวลาและละหมาดวิตร','ศอดาเกาะฮ์ตามกำลัง','อ่านอัลกุรอานอย่างน้อยวันละ 2 หน้า','ดุอาให้ตัวเองและพี่น้อง','ละเว้นจากมะอ์ศิยะฮ์และทบทวนตนก่อนนอน','ปลุกหรือเตือนเพื่อนเมื่อถึงเวลาทำความดี'];
+const WEEKLY=['ละหมาดตะฮัจญุด','อ่านซูเราะฮ์อัลกะฮ์ฟีในวันศุกร์','ออกกำลังกายอย่างจริงจัง 30 นาที','เอียะติกาฟหรือใช้เวลาในมัสยิด 1 ชั่วโมง'];
+const DAILY_REMINDERS=[
+ {a:'قَدْ أَفْلَحَ مَنْ زَكَّاهَا ۝ وَقَدْ خَابَ مَنْ دَسَّاهَا',t:'แน่นอน ผู้ขัดเกลาจิตใจของตนย่อมประสบความสำเร็จ และผู้ทำให้มันเสื่อมย่อมขาดทุน',s:'อัลกุรอาน 91:9–10',r:'วันนี้ลองตรวจสอบหัวใจของตนเอง: มีสิ่งใดที่ควรชำระออก เช่น ริยาอ์ ความอิจฉา หรือความโกรธ? แล้วเริ่มแก้ไขทีละเรื่อง'},
+ {a:'أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ',t:'พึงรู้เถิด ด้วยการรำลึกถึงอัลลอฮ์เท่านั้นที่หัวใจจะสงบ',s:'อัลกุรอาน 13:28',r:'หยุดจากความวุ่นวายสักครู่ แล้วกล่าวซิกรุลลอฮ์ด้วยหัวใจที่ใคร่ครวญ ไม่ใช่เพียงขยับลิ้น'},
+ {a:'إِنَّ الصَّلَاةَ تَنْهَىٰ عَنِ الْفَحْشَاءِ وَالْمُنْكَرِ',t:'แท้จริงการละหมาดย่อมห้ามจากความชั่วและสิ่งที่น่ารังเกียจ',s:'อัลกุรอาน 29:45',r:'ให้ผลของละหมาดติดตามเราออกไปนอกผ้าละหมาด ระวังคำพูด สายตา และการกระทำหลังละหมาด'},
+ {a:'إِنَّمَا الْأَعْمَالُ بِالنِّيَّاتِ',t:'แท้จริงการงานทั้งหลายขึ้นอยู่กับเจตนา',s:'เศาะฮีห์อัลบุคอรีย์ 1 · เศาะฮีห์มุสลิม 1907',r:'ก่อนเริ่มงานหนึ่งอย่าง ให้ถามตัวเองว่าเราทำเพื่อใคร และปรับเจตนาให้บริสุทธิ์เพื่ออัลลอฮ์'},
+ {a:'أَحَبُّ الْأَعْمَالِ إِلَى اللَّهِ أَدْوَمُهَا وَإِنْ قَلَّ',t:'การงานที่อัลลอฮ์ทรงรักมากที่สุด คือสิ่งที่ทำอย่างสม่ำเสมอ แม้จะเล็กน้อย',s:'เศาะฮีห์อัลบุคอรีย์ 6464 · เศาะฮีห์มุสลิม 783',r:'เลือกอิบาดะฮ์เล็ก ๆ หนึ่งอย่างที่ทำได้จริงทุกวัน แล้วรักษามันให้ต่อเนื่อง'},
+ {a:'لَا يُؤْمِنُ أَحَدُكُمْ حَتَّىٰ يُحِبَّ لِأَخِيهِ مَا يُحِبُّ لِنَفْسِهِ',t:'คนหนึ่งในหมู่พวกท่านจะยังไม่ศรัทธาอย่างสมบูรณ์ จนกว่าเขาจะรักให้พี่น้องในสิ่งที่เขารักให้แก่ตนเอง',s:'เศาะฮีห์อัลบุคอรีย์ 13 · เศาะฮีห์มุสลิม 45',r:'วันนี้ลองทำความดีให้ผู้อื่นโดยไม่หวังผลตอบแทน และหลีกเลี่ยงการอิจฉาเมื่อผู้อื่นได้รับความดี'},
+ {a:'مَنْ كَانَ يُؤْمِنُ بِاللَّهِ وَالْيَوْمِ الْآخِرِ فَلْيَقُلْ خَيْرًا أَوْ لِيَصْمُتْ',t:'ผู้ใดศรัทธาต่ออัลลอฮ์และวันปรโลก ก็จงพูดสิ่งที่ดีหรือไม่ก็จงนิ่งเสีย',s:'เศาะฮีห์อัลบุคอรีย์ 6018 · เศาะฮีห์มุสลิม 47',r:'ก่อนพูดหรือส่งข้อความ ให้ถามว่าเป็นความจริง มีประโยชน์ และสุภาพหรือไม่ หากไม่ใช่ การเงียบอาจดีกว่า'},
+ {a:'وَلَا تَكُونُوا كَالَّذِينَ نَسُوا اللَّهَ فَأَنْسَاهُمْ أَنْفُسَهُمْ',t:'และพวกเจ้าอย่าเป็นเช่นบรรดาผู้ที่ลืมอัลลอฮ์ แล้วพระองค์ทรงทำให้พวกเขาลืมตัวของพวกเขาเอง',s:'อัลกุรอาน 59:19',r:'อย่าปล่อยให้ความยุ่งทางโลกทำให้ลืมเป้าหมายการมีชีวิต จัดเวลาให้หัวใจได้กลับมารำลึกถึงอัลลอฮ์'},
+ {a:'الْمُسْلِمُ مَنْ سَلِمَ الْمُسْلِمُونَ مِنْ لِسَانِهِ وَيَدِهِ',t:'มุสลิมคือผู้ที่บรรดามุสลิมปลอดภัยจากลิ้นและมือของเขา',s:'เศาะฮีห์อัลบุคอรีย์ 10 · เศาะฮีห์มุสลิม 40',r:'รักษาผู้อื่นให้ปลอดภัยจากคำพูด การนินทา การดูหมิ่น และการกระทำที่สร้างความเดือดร้อน'},
+ {a:'وَالْكَاظِمِينَ الْغَيْظَ وَالْعَافِينَ عَنِ النَّاسِ',t:'และบรรดาผู้ระงับความโกรธ และให้อภัยแก่ผู้คน',s:'อัลกุรอาน 3:134',r:'เมื่อโกรธ ให้หยุดก่อนตอบโต้ ขอความคุ้มครองต่ออัลลอฮ์ และฝึกให้อภัยเท่าที่ทำได้'},
+ {a:'لَا تَحْقِرَنَّ مِنَ الْمَعْرُوفِ شَيْئًا',t:'อย่าดูแคลนความดีใด ๆ แม้เพียงเล็กน้อย',s:'เศาะฮีห์มุสลิม 2626',r:'ยิ้มให้พี่น้อง ช่วยเหลือเล็กน้อย หรือพูดจาดี ล้วนเป็นความดีที่ไม่ควรมองข้าม'},
+ {a:'وَاسْتَعِينُوا بِالصَّبْرِ وَالصَّلَاةِ',t:'และพวกเจ้าจงขอความช่วยเหลือด้วยความอดทนและการละหมาด',s:'อัลกุรอาน 2:45',r:'เมื่อพบความยากลำบาก อย่าให้ความกังวลพาออกห่างจากอิบาดะฮ์ จงกลับไปหาการละหมาดและความอดทน'},
+ {a:'مَا نَقَصَتْ صَدَقَةٌ مِنْ مَالٍ',t:'ทรัพย์สินจะไม่ลดลงเพราะการบริจาค',s:'เศาะฮีห์มุสลิม 2588',r:'ให้เท่าที่กำลังมี แม้เป็นจำนวนเล็กน้อย พร้อมรักษาเกียรติและความรู้สึกของผู้รับ'},
+ {a:'فَاذْكُرُونِي أَذْكُرْكُمْ',t:'ดังนั้น พวกเจ้าจงรำลึกถึงข้า แล้วข้าจะรำลึกถึงพวกเจ้า',s:'อัลกุรอาน 2:152',r:'กำหนดช่วงเวลาสั้น ๆ ในวันนี้เพื่อซิกรุลลอฮ์อย่างมีสมาธิ และขอบคุณต่อความโปรดปรานที่ได้รับ'}
+];
 
-    // State
-    let userData = { name: '', murabbi: '', startDate: new Date().toISOString(), totalScoreHistory: 0 };
-    let dataStore = {}; 
-    let calendarCurrentMonth = new Date().getMonth(); 
-    let calendarCurrentYear = new Date().getFullYear();
-    let radarChart;
+const $=id=>document.getElementById(id), todayKey=()=>keyOf(new Date());
+let state=loadLocal(), month=new Date(new Date().getFullYear(),new Date().getMonth(),1), selectedDate=todayKey();
+function keyOf(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
+function weekKey(d=new Date()){const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+1)%7));return keyOf(x)}
+function weekRange(d=new Date()){const start=new Date(d);start.setHours(0,0,0,0);start.setDate(start.getDate()-((start.getDay()+1)%7));const end=new Date(start);end.setDate(end.getDate()+6);return {start,end,key:keyOf(start)}}
+function loadLocal(){try{return JSON.parse(localStorage.getItem('amaliyatV6'))||{days:{},weeks:{},profile:{name:'',murabbi:''},dhikr:{},notes:{},cycleStart:todayKey()}}catch{return {days:{},weeks:{},profile:{name:'',murabbi:''},dhikr:{},notes:{},cycleStart:todayKey()}}}
+function save(){try{delete state.months;localStorage.setItem('amaliyatV6',JSON.stringify(state));$('syncStatus').textContent='● บันทึกข้อมูลในอุปกรณ์นี้แล้ว';}catch(e){$('syncStatus').textContent='ไม่สามารถบันทึกได้ กรุณาส่งออกข้อมูลสำรอง';toast('พื้นที่จัดเก็บของเบราว์เซอร์อาจเต็ม');}}
+function arr(container,key,n){if(!container[key])container[key]=Array(n).fill(false);while(container[key].length<n)container[key].push(false);return container[key]}
+function current(){return {d:arr(state.days,todayKey(),8),w:arr(state.weeks,weekKey(),4)}}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function toast(s){$('toast').textContent=s;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2300)}
+function listHTML(items,values,type){return items.map((v,i)=>`<div class="habit ${values[i]?'done':''}"><input class="check" type="checkbox" id="${type}-${i}" data-type="${type}" data-index="${i}" ${values[i]?'checked':''}><label for="${type}-${i}">${esc(v)}</label></div>`).join('')}
+function ring(id,textId,count,total){$(id).style.setProperty('--pct',`${count/total*100}%`);$(textId).innerHTML=`${count}/${total}<small>${id==='ring-d'?'รายวัน':'รายสัปดาห์'}</small>`}
+function streak(){let n=0,d=new Date();if(!state.days[keyOf(d)]?.every(Boolean))d.setDate(d.getDate()-1);for(let i=0;i<1000;i++){if(state.days[keyOf(d)]?.every(Boolean)){n++;d.setDate(d.getDate()-1)}else break}return n}
+function weeklyScore(start=weekRange().start){let total=0;for(let i=0;i<7;i++){const d=new Date(start);d.setDate(d.getDate()+i);total+=(state.days[keyOf(d)]||[]).filter(Boolean).length}const wk=state.weeks[keyOf(start)]||[];return total+wk.filter(Boolean).length}
+function gradeInfo(score){if(score>=52)return {name:'ดีมาก',cls:'gradeexcellent',advice:'รักษามาตรฐานที่ดีนี้ไว้ และขอดุอาอ์ให้อัลลอฮ์ทรงทำให้มั่นคง'};if(score>=42)return {name:'ดี',cls:'gradegood',advice:'ทำได้ดีแล้ว เลือกข้อที่ยังขาดมาพัฒนาอย่างค่อยเป็นค่อยไป'};if(score>=30)return {name:'ทำไปเรื่อย ๆ',cls:'gradefair',advice:'อย่ากดดันตัวเอง เน้นความต่อเนื่องและลดอุปสรรคทีละอย่าง'};return {name:'ต้องปรับปรุง',cls:'gradepoor',advice:'ทบทวนสาเหตุ เริ่มจากอามาลสำคัญ และวางเป้าหมายเล็ก ๆ ที่ทำได้จริง'}}
+function renderDailyReminder(){const day=Math.floor((new Date(new Date().getFullYear(),new Date().getMonth(),new Date().getDate())-new Date(new Date().getFullYear(),0,0))/86400000),q=DAILY_REMINDERS[(day-1)%DAILY_REMINDERS.length];$('dailyTextArabic').textContent=q.a;$('dailyTextThai').textContent=q.t;$('dailyTextSource').textContent='แหล่งที่มา: '+q.s;$('dailyReflection').textContent='ขัดเกลาจิตใจวันนี้: '+q.r}
+function renderToday(){const c=current(),dc=c.d.filter(Boolean).length,wc=c.w.filter(Boolean).length,ws=weeklyScore();$('score').textContent=ws;$('scorePercent').textContent=Math.round(ws/60*100)+'% ของเป้าหมายรายสัปดาห์ · วันนี้ '+dc+'/8 · เป้าหมายสัปดาห์ '+wc+'/4';$('streak').textContent=streak();$('rank').textContent=streak()>=30?'ผู้รักษาความสม่ำเสมอ':streak()>=7?'ผู้พากเพียร':'เริ่มต้นทีละก้าว';ring('ring-d','ring-d-t',dc,8);ring('ring-w','ring-w-t',wc,4);$('dailyList').innerHTML=listHTML(DAILY,c.d,'d');$('weeklyList').innerHTML=listHTML(WEEKLY,c.w,'w');$('todayDate').textContent=new Intl.DateTimeFormat('th-TH',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date());renderDailyReminder()}
+document.addEventListener('change',e=>{if(!e.target.matches('.check'))return;const {type,index}=e.target.dataset,c=current(),target=type==='d'?c.d:c.w;target[Number(index)]=e.target.checked;save();renderToday();if(e.target.checked&&((type==='d'&&c.d.every(Boolean))||(type==='w'&&c.w.every(Boolean))))toast('ما شاء الله! ทำเป้าหมายหมวดนี้ครบแล้ว');else toast(e.target.checked?'บันทึกความดีแล้ว':'อัปเดตบันทึกแล้ว');});
+function switchPage(p){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===`page-${p}`));document.querySelectorAll('.nav').forEach(x=>x.classList.toggle('active',x.dataset.page===p));if(p==='calendar')renderCalendar();if(p==='stats')renderStats()}
+document.querySelectorAll('.nav').forEach(b=>b.addEventListener('click',()=>switchPage(b.dataset.page)));
+function renderCalendar(){const y=month.getFullYear(),m=month.getMonth(),names=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];$('monthTitle').textContent=`${names[m]} ${y+543}`;const first=new Date(y,m,1).getDay(),days=new Date(y,m+1,0).getDate();let html=['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'].map(x=>`<div class="weekday">${x}</div>`).join('');for(let i=0;i<first;i++)html+='<div></div>';for(let d=1;d<=days;d++){const k=keyOf(new Date(y,m,d)),a=state.days[k],n=a?.filter(Boolean).length||0,cl=n===8?'full':n>0?'partial':'',today=k===todayKey()?'today':'';html+=`<button class="calday ${cl} ${today}" data-date="${k}">${d}</button>`}$('calendar').innerHTML=html;document.querySelectorAll('.calday').forEach(b=>b.onclick=()=>showHistory(b.dataset.date));}
+function showHistory(k){selectedDate=k;const d=state.days[k];$('historyPanel').innerHTML=`<b style="font-size:13px">${new Date(k+'T12:00:00').toLocaleDateString('th-TH',{dateStyle:'full'})}</b>`+(d?`<p class="muted">สำเร็จ ${d.filter(Boolean).length}/8 รายการ</p>`: '<div class="empty">ไม่มีข้อมูลในวันนี้</div>')+(d?DAILY.map((h,i)=>`<div class="habit ${d[i]?'done':''}"><span>${d[i]?'✓':'○'}</span><label>${esc(h)}</label></div>`).join(''):'');}
+$('prevMonth').onclick=()=>{month.setMonth(month.getMonth()-1);renderCalendar()};$('nextMonth').onclick=()=>{month.setMonth(month.getMonth()+1);renderCalendar()};
+function renderStats(){const entries=Object.values(state.days),days=Object.keys(state.days).filter(k=>state.days[k].some(Boolean)).length,total=entries.reduce((s,a)=>s+a.filter(Boolean).length,0),rate=entries.length?Math.round(entries.reduce((s,a)=>s+a.filter(Boolean).length/8,0)/entries.length*100):0;$('statDays').textContent=days;$('statTotal').textContent=total;$('statBest').textContent=streak();$('statRate').textContent=rate+'%';const ws=weeklyScore();$('weekScoreStat').textContent=ws+'/60';let four=0;for(let i=0;i<4;i++){const st=weekRange();st.start.setDate(st.start.getDate()-7*i);four+=weeklyScore(st.start)}$('fourWeekScoreStat').textContent=four+'/240';$('habitStats').innerHTML=DAILY.map((h,i)=>{const done=entries.filter(a=>a[i]).length,p=entries.length?Math.round(done/entries.length*100):0;return `<div class="barrow"><span style="width:105px">${esc(h.split(' ')[0])}</span><div class="bar"><i style="width:${p}%"></i></div><b>${p}%</b></div>`}).join('')}
+$('saveProfile').onclick=()=>{state.profile={name:$('name').value.trim(),murabbi:$('murabbi').value.trim()};save();toast('บันทึกโปรไฟล์แล้ว');};
+function downloadJSON(){const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`amaliyat-backup-${todayKey()}.json`;a.click();URL.revokeObjectURL(a.href)}
+$('exportData').onclick=downloadJSON;$('importData').onclick=()=>$('importFile').click();$('importFile').onchange=async e=>{try{const f=e.target.files[0];if(!f)return;const parsed=JSON.parse(await f.text());if(!parsed.days||!parsed.weeks)throw Error();state={...parsed,dhikr:parsed.dhikr||{},notes:parsed.notes||{}};delete state.months;save();renderToday();renderCalendar();toast('กู้คืนข้อมูลสำเร็จ')}catch{toast('ไฟล์ไม่ถูกต้อง')}e.target.value=''};
+$('newCycle').onclick=()=>{if(!confirm('ดาวน์โหลดข้อมูลสำรองและเริ่มรอบใหม่ใช่หรือไม่?'))return;downloadJSON();state={days:{},weeks:{},dhikr:{},notes:{},profile:state.profile,cycleStart:todayKey()};save();renderToday();renderCalendar();renderStats();toast('เริ่มต้นรอบใหม่แล้ว')};
+function printReport(mode){
+ const pop=window.open('','_blank');if(!pop){toast('กรุณาอนุญาตป๊อปอัปเพื่อสร้าง PDF');return}
+ const profile=state.profile||{};let title='',period='',body='';
+ if(mode==='daily'){
+  const k=todayKey(),d=arr(state.days,k,8),done=d.filter(Boolean).length,pct=Math.round(done/8*100),note=(state.notes||{})[k]||'';
+  const dailyResult=done===8?'ครบทุกเป้าหมายประจำวัน':done>=6?'ทำได้ดี มีความสม่ำเสมอ':done>=3?'กำลังพัฒนา ค่อย ๆ เพิ่มความต่อเนื่อง':'เป็นจุดเริ่มต้นสำหรับปรับปรุงวันถัดไป';
+  title='รายงานอามาลียาตประจำวัน';period=new Date().toLocaleDateString('th-TH',{dateStyle:'full'});
+  body=`<div class="summary"><div><b>${done}/8</b><span>คะแนนอามาลียารายวัน</span></div><div><b>${pct}%</b><span>ความสำเร็จของวันนี้</span></div></div><h2>สรุปผลวันนี้</h2><p><b>${dailyResult}</b></p><ol>${DAILY.map((h,i)=>`<li>${d[i]?'☑':'☐'} ${esc(h)}</li>`).join('')}</ol>${note?`<h2>มุหาซะบะฮ์และบันทึกเตือนใจ</h2><p class="note">${esc(note).replace(/\n/g,'<br>')}</p>`:''}`;
+ }else{
+  const r=weekRange(),wk=arr(state.weeks,r.key,4);title='รายงานอามาลียาตประจำสัปดาห์';period=`วันเสาร์ที่ ${r.start.toLocaleDateString('th-TH')} – วันศุกร์ที่ ${r.end.toLocaleDateString('th-TH')}`;
+  const days=[];for(let d=new Date(r.start);d<=r.end;d.setDate(d.getDate()+1)){const k=keyOf(d),a=arr(state.days,k,8);days.push({date:new Date(d),a})}
+  const ws=weeklyScore(r.start),gi=gradeInfo(ws),pct=Math.round(ws/60*100),dailyDone=days.reduce((sum,x)=>sum+x.a.filter(Boolean).length,0),weeklyDone=wk.filter(Boolean).length;
+  const weakest=DAILY.map((h,i)=>({h,count:days.filter(x=>x.a[i]).length})).sort((a,b)=>a.count-b.count).slice(0,3);
+  const reflections=days.map(x=>({date:x.date,note:(state.notes||{})[keyOf(x.date)]||''})).filter(x=>x.note);
+  body=`<div class="summary"><div><b>${ws}/60</b><span>คะแนนรวมประจำสัปดาห์</span></div><div><b>${pct}%</b><span>ความสำเร็จรวม</span></div><div><b>${dailyDone}/56</b><span>อามาลรายวัน</span></div><div><b>${weeklyDone}/4</b><span>อามาลรายสัปดาห์</span></div></div><h2>ผลการประเมินอัตโนมัติ</h2><p class="result"><b>ระดับผลลัพธ์: ${gi.name}</b><br>${gi.advice}<br><small>สรุปจากข้อมูลที่บันทึกถึงวันที่จัดทำรายงาน</small></p><h2>สรุปอามาลียารายวันตลอดสัปดาห์</h2><table><thead><tr><th>วันที่</th><th>สำเร็จ</th><th>รายการที่ทำสำเร็จ</th></tr></thead><tbody>${days.map(x=>`<tr><td>${x.date.toLocaleDateString('th-TH',{weekday:'short',day:'numeric',month:'short'})}</td><td>${x.a.filter(Boolean).length}/8</td><td>${x.a.map((v,i)=>v?`✓ ${esc(DAILY[i])}`:'').filter(Boolean).join('<br>')||'—'}</td></tr>`).join('')}</tbody></table><h2>เป้าหมายประจำสัปดาห์ · ${weeklyDone}/4</h2><ol>${WEEKLY.map((h,i)=>`<li>${wk[i]?'☑':'☐'} ${esc(h)}</li>`).join('')}</ol><h2>จุดที่ควรใส่ใจในสัปดาห์ถัดไป</h2><ul>${weakest.map(x=>`<li>${esc(x.h)} — สำเร็จ ${x.count}/7 วัน</li>`).join('')}</ul>${reflections.length?`<h2>บันทึกมุหาซะบะฮ์ประจำสัปดาห์</h2>${reflections.map(x=>`<p class="note"><b>${x.date.toLocaleDateString('th-TH',{weekday:'short',day:'numeric',month:'short'})}</b><br>${esc(x.note).replace(/\n/g,'<br>')}</p>`).join('')}`:''}`;
+ }
+ pop.document.write(`<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><style>body{font-family:Arial,Tahoma,sans-serif;padding:28px;color:#193331;line-height:1.65;max-width:900px;margin:auto}h1{color:#0f766e;font-size:23px}h2{font-size:16px;color:#115e59;margin-top:24px}.meta{color:#667;font-size:13px}.summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:9px;margin:20px 0}.summary div{border:1px solid #d8e7e1;background:#f2faf6;border-radius:10px;padding:12px}.summary b{display:block;color:#0f766e;font-size:23px}.summary span{font-size:11px;color:#667}.result,.note{background:#f2faf6;border-left:4px solid #0f766e;padding:12px}.result b{color:#115e59}li{padding:5px 0}table{width:100%;border-collapse:collapse;font-size:12px}td,th{border:1px solid #ccd8d3;padding:7px;text-align:left;vertical-align:top}th{background:#e8f4f0}.footer{margin-top:28px;text-align:center;color:#0f766e}@media print{body{padding:0}.summary{break-inside:avoid}tr{break-inside:avoid}}</style><h1>${title}</h1><p class="meta">${period}</p><p>ชื่อ: ${esc(profile.name||'-')}　 มุรับบีย์: ${esc(profile.murabbi||'-')}</p>${body}<hr><p class="footer">أَحَبُّ الأَعْمَالِ إِلَى اللَّهِ أَدْوَمُهَا وَإِنْ قَلَّ</p><p class="meta" style="text-align:center">Amaliyat Tracker · สรุปผลจากข้อมูลที่บันทึกในแอปโดยอัตโนมัติ</p><script>window.onload=()=>window.print()<\/script></html>`);pop.document.close();
+}
+$('printDailyBtn').onclick=()=>printReport('daily');$('printWeeklyBtn').onclick=()=>printReport('weekly');
 
-    // --- 2. UTILITIES ---
-    function formatDateKey(date) { return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`; }
-    function formatThaiDate(date) {
-        const days = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
-        const months = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
-        return `วัน${days[date.getDay()]}ที่ ${date.getDate()} ${months[date.getMonth()]} ${date.getFullYear() + 543}`;
-    }
+// Dhikr counter (stored locally)
+function renderDhikr(){const name=$('dhikrPreset').value;$('dhikrText').textContent=name;$('dhikrCount').textContent=(state.dhikr||{})[name]||0}
+$('dhikrPreset').onchange=renderDhikr;$('dhikrTap').onclick=()=>{if(navigator.vibrate)navigator.vibrate(22);const name=$('dhikrPreset').value;state.dhikr=state.dhikr||{};state.dhikr[name]=(state.dhikr[name]||0)+1;save();renderDhikr();if(state.dhikr[name]===33||state.dhikr[name]===100)toast('ما شاء الله · ครบ '+state.dhikr[name]+' ครั้งแล้ว')};$('dhikrReset').onclick=()=>{const name=$('dhikrPreset').value;if(confirm('ต้องการเริ่มนับซิกรฺนี้ใหม่หรือไม่?')){state.dhikr[name]=0;save();renderDhikr()}};
+// Personal daily reflection note
+$('saveNote').onclick=()=>{state.notes=state.notes||{};state.notes[todayKey()]=$('dailyNote').value;save();toast('บันทึกเตือนใจแล้ว')};
+// Egypt prayer times via AlAdhan (requires internet)
+async function loadPrayerTimes(){const city=$('prayerCity').value,now=new Date(),date=`${String(now.getDate()).padStart(2,'0')}-${String(now.getMonth()+1).padStart(2,'0')}-${now.getFullYear()}`;$('prayerTimes').innerHTML='<div class="empty" style="grid-column:1/-1">กำลังโหลดเวลาละหมาด…</div>';try{const url=`https://api.aladhan.com/v1/timingsByCity/${date}?city=${encodeURIComponent(city)}&country=Egypt&method=5`;const res=await fetch(url);if(!res.ok)throw Error('network');const json=await res.json();if(json.code!==200)throw Error('api');const t=json.data.timings;$('prayerDate').textContent=new Intl.DateTimeFormat('th-TH',{day:'numeric',month:'short'}).format(now);const names=[['Fajr','ฟัจญ์ร'],['Sunrise','พระอาทิตย์ขึ้น'],['Dhuhr','ซุฮ์ริ'],['Asr','อัศริ'],['Maghrib','มัฆริบ'],['Isha','อิชาอ์']];$('prayerTimes').innerHTML=names.map(([k,n])=>`<div class="stat" style="text-align:center;padding:11px"><span>${n}</span><b style="font-size:20px">${String(t[k]||'--').split(' ')[0]}</b></div>`).join('');}catch(e){$('prayerTimes').innerHTML='<div class="empty" style="grid-column:1/-1">โหลดเวลาไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง</div>'}}
+$('loadPrayer').onclick=loadPrayerTimes;$('prayerCity').onchange=loadPrayerTimes;
 
-    // --- 3. STORAGE & INITIALIZATION ---
-    function initApp() {
-        const savedUser = localStorage.getItem('amaliyatUser');
-        if (savedUser) {
-            userData = JSON.parse(savedUser);
-            document.getElementById('input-name').value = userData.name;
-            document.getElementById('input-murabbi').value = userData.murabbi;
-        } else {
-            userData.startDate = new Date().toISOString();
-            userData.totalScoreHistory = 0;
-            localStorage.setItem('amaliyatUser', JSON.stringify(userData));
-        }
-        
-        const savedData = localStorage.getItem('amaliyatData');
-        if (savedData) dataStore = JSON.parse(savedData);
-
-        const today = new Date();
-        document.getElementById('display-date').innerText = formatThaiDate(today);
-        
-        const hour = today.getHours();
-        let greeting = "อัสลามุอะลัยกุม";
-        if (hour < 12) greeting = "สวัสดีตอนเช้า, อัสลามุอะลัยกุม";
-        else if (hour > 17) greeting = "สวัสดีตอนเย็น, อัสลามุอะลัยกุม";
-        document.getElementById('header-greeting').innerText = greeting + (userData.name ? `, ${userData.name}` : '');
-
-        renderTodayView();
-        renderCalendar();
-        initChart();
-        checkCycleCompletion();
-        updateStreakAndTitle();
-        registerPWA();
-        
-        if ("Notification" in window && Notification.permission === "granted") {
-            document.getElementById('notify-btn').innerHTML = '<i class="fa-solid fa-bell"></i> เปิดใช้งานแล้ว';
-            document.getElementById('notify-btn').classList.replace('bg-gray-100', 'bg-brand');
-            document.getElementById('notify-btn').classList.replace('text-gray-700', 'text-white');
-        }
-    }
-
-    function saveDataToStorage() { localStorage.setItem('amaliyatData', JSON.stringify(dataStore)); }
-
-    function getDayData(date) {
-        const key = formatDateKey(date);
-        if (!dataStore[key]) {
-            dataStore[key] = { daily: new Array(8).fill(false), weekly: new Array(4).fill(false), monthly: new Array(4).fill(false) };
-        }
-        return dataStore[key];
-    }
-
-    // --- 4. ACTIVITY RINGS (Smartwatch Style) ---
-    function updateActivityRings(data) {
-        // รายวัน
-        const dailyCount = data.daily.filter(Boolean).length;
-        const dailyPercent = (dailyCount / 8) * 100;
-        document.getElementById('ring-daily').style.background = `conic-gradient(#0f766e ${dailyPercent}%, #e2e8f0 ${dailyPercent}%)`;
-        document.getElementById('ring-daily-val').innerText = `${dailyCount}/8`;
-
-        // รายสัปดาห์
-        const weeklyCount = data.weekly.filter(Boolean).length;
-        const weeklyPercent = (weeklyCount / 4) * 100;
-        document.getElementById('ring-weekly').style.background = `conic-gradient(#2563eb ${weeklyPercent}%, #e2e8f0 ${weeklyPercent}%)`;
-        document.getElementById('ring-weekly-val').innerText = `${weeklyCount}/4`;
-
-        // รายเดือน
-        const monthlyCount = data.monthly.filter(Boolean).length;
-        const monthlyPercent = (monthlyCount / 4) * 100;
-        document.getElementById('ring-monthly').style.background = `conic-gradient(#d97706 ${monthlyPercent}%, #e2e8f0 ${monthlyPercent}%)`;
-        document.getElementById('ring-monthly-val').innerText = `${monthlyCount}/4`;
-    }
-
-    // --- 5. STREAK & ELEGANT TITLES LOGIC ---
-    function calculateStreak() {
-        let streak = 0;
-        let checkDate = new Date();
-        
-        while (true) {
-            const key = formatDateKey(checkDate);
-            const data = dataStore[key];
-            
-            if (data && data.daily.every(Boolean)) {
-                streak++;
-                checkDate.setDate(checkDate.getDate() - 1);
-            } else {
-                if (formatDateKey(checkDate) === formatDateKey(new Date()) && streak === 0) {
-                    checkDate.setDate(checkDate.getDate() - 1);
-                    continue;
-                }
-                break;
-            }
-        }
-        return streak;
-    }
-
-    function updateStreakAndTitle() {
-        const streak = calculateStreak();
-        document.getElementById('streak-count').innerText = streak;
-        
-        if (streak > 0) {
-            document.getElementById('streak-container').classList.add('bg-brand-fire');
-            document.getElementById('streak-container').classList.remove('bg-white/20');
-            document.getElementById('fire-icon').classList.add('fire-icon');
-        }
-
-        // ฉายาที่มีความสง่างามและลึกซึ้ง (Elegant Titles)
-        let title = "ผู้เริ่มต้นแห่งความดี (Al-Mubtadi')";
-        let level = 1;
-        
-        if (streak >= 7) { title = "ผู้มั่นคงในสัจจะ (Al-Mustaqim)"; level = 2; }
-        if (streak >= 15) { title = "ผู้ขัดเกลาจิตใจ (Al-Mujahid)"; level = 3; }
-        if (streak >= 30) { title = "ผู้ยึดมั่นในสัญญา (Al-Wafiy)"; level = 4; }
-        if (streak >= 60) { title = "ผู้ภักดีต่ออัลลอฮ์ (Al-Abid)"; level = 5; }
-        if (streak >= 90) { title = "ผู้ใกล้ชิดพระเจ้า (Al-Muqarrab)"; level = 6; }
-        if (streak >= 180) { title = "ผู้สัตย์จริง (As-Siddiq)"; level = 7; }
-        if (streak >= 365) { title = "ผู้สมบูรณ์แบบแห่งอิบาดะฮ์ (Al-Kamil)"; level = 8; }
-
-        document.getElementById('title-text').innerText = title.split(' ')[0]; // เอาแค่คำแรกมาโชว์บน Header
-        document.getElementById('profile-title').innerText = title;
-        document.getElementById('profile-level').innerText = level;
-        document.getElementById('profile-total-score').innerText = userData.totalScoreHistory || 0;
-        
-        if (streak > 0) document.getElementById('title-display').classList.remove('hidden');
-    }
-
-    // --- 6. UI RENDERERS ---
-    function switchTab(tabId) {
-        document.querySelectorAll('.nav-item').forEach(btn => btn.classList.remove('active'));
-        document.getElementById(`nav-${tabId}`).classList.add('active');
-        document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
-        document.getElementById(`tab-${tabId}`).classList.add('active');
-        if (tabId === 'stats') updateChartAndInsights();
-    }
-
-    function renderTodayView() {
-        const today = new Date();
-        const data = getDayData(today);
-        
-        const generateList = (habits, type, dataArray) => {
-            let html = '';
-            habits.forEach((habit, index) => {
-                html += `
-                    <div class="flex items-start gap-3 p-2 rounded-lg hover:bg-slate-50 transition-colors">
-                        <input type="checkbox" id="${type}-${index}" class="habit-checkbox mt-0.5" ${dataArray[index] ? 'checked' : ''} onchange="toggleHabit('${type}', ${index})">
-                        <label for="${type}-${index}" class="cursor-pointer text-xs text-gray-700 flex-1 leading-relaxed">${habit}</label>
-                    </div>`;
-            });
-            return html;
-        };
-
-        document.getElementById('daily-list').innerHTML = generateList(dailyHabits, 'daily', data.daily);
-        document.getElementById('weekly-list').innerHTML = generateList(weeklyHabits, 'weekly', data.weekly);
-        document.getElementById('monthly-list').innerHTML = generateList(monthlyHabits, 'monthly', data.monthly);
-
-        calculateScore(data);
-        updateActivityRings(data); // อัปเดตวงแหวน
-    }
-
-    function toggleHabit(type, index) {
-        const today = new Date();
-        const data = getDayData(today);
-        data[type][index] = !data[type][index];
-        
-        if (navigator.vibrate) navigator.vibrate(50);
-
-        if (data[type][index]) {
-            userData.totalScoreHistory = (userData.totalScoreHistory || 0) + 1;
-        } else {
-            userData.totalScoreHistory = Math.max(0, (userData.totalScoreHistory || 0) - 1);
-        }
-        localStorage.setItem('amaliyatUser', JSON.stringify(userData));
-
-        saveDataToStorage();
-        calculateScore(data);
-        updateStreakAndTitle(); 
-        updateActivityRings(data); // อัปเดตวงแหวนทันที
-        
-        if (type === 'daily' && data.daily.every(Boolean)) {
-            confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 }, colors: ['#0f766e', '#d97706', '#f3f4f6'] });
-            if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
-            new Notification("มาชาอัลลอฮ์!", { body: "คุณทำอามาลประจำวันครบ 8 ข้อแล้ว! รักษาความสม่ำเสมอนะครับ", icon: "https://cdn-icons-png.flaticon.com/512/3203/3203071.png" });
-        }
-    }
-
-    function calculateScore(data) {
-        const dailyScore = data.daily.filter(Boolean).length;
-        const weeklyScore = data.weekly.filter(Boolean).length;
-        const total = dailyScore + weeklyScore;
-
-        document.getElementById('total-score').innerText = total;
-
-        const gradeDisplay = document.getElementById('grade-display');
-        gradeDisplay.className = 'inline-block px-3 py-1 rounded-full text-xs font-medium transition-colors bg-white/20';
-        
-        if (total >= 52) { gradeDisplay.innerText = 'ดีมาก (52-60)'; gradeDisplay.classList.add('bg-green-500', 'text-white'); }
-        else if (total >= 42) { gradeDisplay.innerText = 'ดี (42-51)'; gradeDisplay.classList.add('bg-blue-400', 'text-white'); }
-        else if (total >= 30) { gradeDisplay.innerText = 'ทำไปเรื่อยๆ (30-41)'; gradeDisplay.classList.add('bg-yellow-400', 'text-gray-800'); }
-        else if (total > 0) { gradeDisplay.innerText = 'ต้องปรับปรุง (0-29)'; gradeDisplay.classList.add('bg-red-400', 'text-white'); }
-        else { gradeDisplay.innerText = 'ยังไม่ได้เริ่ม'; }
-    }
-
-    // --- 7. CALENDAR & CHART (ฟังก์ชันเดิม) ---
-    function renderCalendar() {
-        const calendarGrid = document.getElementById('calendar-days');
-        calendarGrid.innerHTML = '';
-        const monthNames = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
-        document.getElementById('calendar-month-year').innerText = `${monthNames[calendarCurrentMonth]} ${calendarCurrentYear + 543}`;
-        
-        const daysInMonth = new Date(calendarCurrentYear, calendarCurrentMonth + 1, 0).getDate();
-        const firstDayOfMonth = new Date(calendarCurrentYear, calendarCurrentMonth, 1).getDay();
-
-        for (let i = 0; i < firstDayOfMonth; i++) {
-            calendarGrid.innerHTML += `<div class="calendar-day day-empty"></div>`;
-        }
-
-        const todayKey = formatDateKey(new Date());
-        for (let day = 1; day <= daysInMonth; day++) {
-            const currentDate = new Date(calendarCurrentYear, calendarCurrentMonth, day);
-            const dateKey = formatDateKey(currentDate);
-            const data = dataStore[dateKey];
-            let score = 0;
-            if (data) score = data.daily.filter(Boolean).length + data.weekly.filter(Boolean).length;
-            
-            let className = 'day-no-data';
-            if (score > 0 && score < 60) className = 'day-partial';
-            if (score === 60) className = 'day-full';
-            if (dateKey === todayKey) className += ' day-today';
-
-            calendarGrid.innerHTML += `<div class="calendar-day ${className}" onclick="viewHistoryDetail('${dateKey}')">${day}</div>`;
-        }
-    }
-
-    function changeMonth(direction) {
-        calendarCurrentMonth += direction;
-        if (calendarCurrentMonth < 0) { calendarCurrentMonth = 11; calendarCurrentYear--; }
-        if (calendarCurrentMonth > 11) { calendarCurrentMonth = 0; calendarCurrentYear++; }
-        renderCalendar();
-    }
-
-    function viewHistoryDetail(dateKey) {
-        const detailDiv = document.getElementById('history-detail');
-        detailDiv.classList.remove('hidden');
-        const [y, m, d] = dateKey.split('-');
-        const dateObj = new Date(y, m - 1, d);
-        document.getElementById('history-date-text').innerText = formatThaiDate(dateObj);
-        
-        const data = dataStore[dateKey];
-        if (!data) {
-            document.getElementById('history-content').innerHTML = `<p class="text-gray-400 italic text-center py-4">ไม่มีข้อมูลการบันทึกในวันนี้</p>`;
-            return;
-        }
-
-        let html = `<div class="grid grid-cols-1 gap-2">`;
-        html += `<div class="bg-gray-50 p-2 rounded"><h4 class="text-xs font-semibold text-gray-600 mb-1">ประจำวัน (${data.daily.filter(Boolean).length}/8)</h4><div class="flex flex-wrap gap-1">`;
-        data.daily.forEach((v, i) => { if(v) html += `<span class="bg-green-100 text-green-700 text-[10px] px-2 py-0.5 rounded">${dailyHabits[i].split(' ')[0]}</span>`; });
-        html += `</div></div></div>`;
-        document.getElementById('history-content').innerHTML = html;
-    }
-
-    function initChart() {
-        const ctx = document.getElementById('radarChart').getContext('2d');
-        radarChart = new Chart(ctx, {
-            type: 'radar',
-            data: {
-                labels: ['เหนียต', 'อัชกัร', 'ละหมาด', 'ศอดาเกาะห์', 'กุรอาน', 'ดูอา', 'ละเว้นบาป', 'ปลุกเพื่อน'],
-                datasets: [{
-                    label: 'ความสม่ำเสมอ (%)',
-                    data: [0, 0, 0, 0, 0, 0, 0, 0],
-                    backgroundColor: 'rgba(15, 118, 110, 0.2)', borderColor: 'rgba(15, 118, 110, 1)',
-                    pointBackgroundColor: '#d97706', pointBorderColor: '#fff', borderWidth: 2
-                }]
-            },
-            options: {
-                responsive: true, maintainAspectRatio: false,
-                scales: { r: { angleLines: { color: 'rgba(0, 0, 0, 0.05)' }, grid: { color: 'rgba(0, 0, 0, 0.05)' }, pointLabels: { font: { family: 'Kanit', size: 10 }, color: '#64748b' }, ticks: { display: false, min: 0, max: 100 } } },
-                plugins: { legend: { display: false } }
-            }
-        });
-    }
-
-    function updateChartAndInsights() {
-        const today = new Date();
-        const data = getDayData(today);
-        radarChart.data.datasets[0].data = data.daily.map(isChecked => isChecked ? 100 : Math.floor(Math.random() * 20));
-        radarChart.update();
-
-        const insightList = document.getElementById('insight-list');
-        insightList.innerHTML = '';
-        const missedHabits = dailyHabits.filter((_, i) => !data.daily[i]);
-        
-        if (missedHabits.length === 0) {
-            insightList.innerHTML = `<div class="p-3 bg-green-50 rounded border border-green-100 flex items-start gap-2"><i class="fa-solid fa-crown text-yellow-500 mt-0.5 text-lg"></i><p>ยอดเยี่ยม! คุณทำอามาลครบ 100% แล้ว ขออัลลอฮ์ตอบแทนความพยายามของคุณนะครับ</p></div>`;
-        } else {
-            const firstMissed = missedHabits[0].split(' ')[0];
-            insightList.innerHTML = `
-                <div class="p-2 bg-blue-50 rounded border border-blue-100 flex items-start gap-2"><i class="fa-solid fa-chart-line text-blue-500 mt-0.5"></i><p>วันนี้คุณทำสำเร็จ ${8 - missedHabits.length}/8 ข้อ</p></div>
-                <div class="p-2 bg-amber-50 rounded border border-amber-100 flex items-start gap-2"><i class="fa-solid fa-triangle-exclamation text-amber-500 mt-0.5"></i><p>จุดที่ควรเสริมคือ: <strong>"${firstMissed}"</strong> ลองหาเวลาเพิ่มสักนิดนะครับ</p></div>`;
-        }
-    }
-
-    // --- 8. PROFILE, PDF, NEW CYCLE, PWA (ฟังก์ชันเดิม) ---
-    function saveProfile() {
-        userData.name = document.getElementById('input-name').value || 'ไม่ระบุชื่อ';
-        userData.murabbi = document.getElementById('input-murabbi').value || 'ไม่ระบุมุรับบีย์';
-        localStorage.setItem('amaliyatUser', JSON.stringify(userData));
-        document.getElementById('header-greeting').innerText = "อัสลามุอะลัยกุม" + (userData.name !== 'ไม่ระบุชื่อ' ? `, ${userData.name}` : '');
-        alert("บันทึกข้อมูลส่วนตัวเรียบร้อยแล้ว");
-    }
-
-    function generatePDF() {
-        const today = new Date();
-        const data = getDayData(today);
-        const score = data.daily.filter(Boolean).length + data.weekly.filter(Boolean).length;
-        const currentTitle = document.getElementById('profile-title').innerText;
-        const streak = calculateStreak();
-
-        const pdfContainer = document.createElement('div');
-        pdfContainer.style.padding = '30px';
-        pdfContainer.style.fontFamily = 'Kanit, sans-serif';
-        pdfContainer.style.color = '#333';
-        
-        pdfContainer.innerHTML = `
-            <div style="text-align: center; margin-bottom: 20px; border-bottom: 2px solid #0f766e; padding-bottom: 10px;">
-                <h1 style="color: #0f766e; margin: 0 0 5px 0; font-size: 24px;">รายงานติดตามอามาลียาต</h1>
-                <p style="color: #666; font-size: 14px; margin: 0;">ประจำวันที่ ${formatThaiDate(today)}</p>
-            </div>
-            <div style="display: flex; justify-content: space-between; margin-bottom: 20px; background: #f8fafc; padding: 15px; border-radius: 8px;">
-                <div>
-                    <p style="margin: 0; font-size: 12px; color: #666;">ชื่อผู้ปฏิบัติ:</p>
-                    <p style="margin: 5px 0 0 0; font-weight: bold; font-size: 16px;">${userData.name || '...'}</p>
-                    <p style="margin: 2px 0 0 0; font-size: 12px; color: #d97706;">สถานะ: ${currentTitle}</p>
-                </div>
-                <div style="text-align: right;">
-                    <p style="margin: 0; font-size: 12px; color: #666;">มุรับบีย์:</p>
-                    <p style="margin: 5px 0 0 0; font-weight: bold; font-size: 16px;">${userData.murabbi || '...'}</p>
-                    <p style="margin: 2px 0 0 0; font-size: 12px; color: #ea580c;">🔥 Streak: ${streak} วันติด</p>
-                </div>
-            </div>
-            <div style="background: #0f766e; color: white; padding: 15px; border-radius: 8px; margin-bottom: 20px; text-align: center;">
-                <h2 style="margin: 0; font-size: 20px;">คะแนนรวม: ${score} / 60</h2>
-                <p style="margin: 5px 0 0 0; font-size: 14px;">ระดับ: ${document.getElementById('grade-display').innerText}</p>
-            </div>
-            <div style="margin-bottom: 20px;">
-                <h3 style="border-bottom: 1px solid #ccc; padding-bottom: 5px; color: #0f766e; font-size: 16px;">เป้าหมายประจำวัน (Daily)</h3>
-                <ul style="list-style: none; padding: 0; margin-top: 10px;">
-                    ${dailyHabits.map((h, i) => `<li style="padding: 4px 0; font-size: 12px; color: ${data.daily[i] ? '#0f766e' : '#999'};">${data.daily[i] ? '✅' : '⬜'} ${h}</li>`).join('')}
-                </ul>
-            </div>
-            <div style="text-align: center; margin-top: 40px; font-size: 12px; color: #888; border-top: 1px solid #eee; padding-top: 10px;">
-                <p style="font-family: 'Amiri', serif; font-size: 16px; color: #0f766e;">أَحَبُّ الأَعْمَالِ إِلَى اللَّهِ أَدْوَمُهَا وَإِنْ قَلَّ</p>
-            </div>
-        `;
-
-        const opt = {
-            margin: 10, filename: `รายงาน_${userData.name || 'อามาล'}_${formatDateKey(today)}.pdf`,
-            image: { type: 'jpeg', quality: 0.98 }, html2canvas: { scale: 2 }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-        };
-        html2pdf().set(opt).from(pdfContainer).save();
-    }
-
-    function checkCycleCompletion() {
-        if (!userData.startDate) return;
-        if (Math.floor((new Date() - new Date(userData.startDate)) / (1000 * 60 * 60 * 24)) >= 365) {
-            document.getElementById('new-cycle-modal').classList.add('active');
-        }
-    }
-    function confirmNewCycle() { document.getElementById('new-cycle-modal').classList.add('active'); }
-    function closeModal() { document.getElementById('new-cycle-modal').classList.remove('active'); }
-    function startNewCycle() {
-        dataStore = {}; saveDataToStorage();
-        userData.startDate = new Date().toISOString(); userData.totalScoreHistory = 0;
-        localStorage.setItem('amaliyatUser', JSON.stringify(userData));
-        closeModal(); renderTodayView(); renderCalendar(); updateStreakAndTitle();
-        confetti({ particleCount: 200, spread: 100, origin: { y: 0.4 }, colors: ['#0f766e', '#d97706', '#f3f4f6'] });
-        setTimeout(() => alert("เริ่มต้นรอบใหม่แล้ว! ขอให้ปีนี้เป็นปีที่ดีที่สุดของคุณ อินชาอัลลอฮ์"), 500);
-    }
-
-    function registerPWA() {
-        const manifest = {
-            "name": "Amaliyat Tracker", "short_name": "Amaliyat", "start_url": ".", "display": "standalone",
-            "background_color": "#0f766e", "theme_color": "#0f766e",
-            "icons": [{ "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSI1MCIgZmlsbD0iIzBmNzY2ZSIvPjx0ZXh0IHg9IjUwIiB5PSI2NSIgZm9udC1zaXplPSI1MCIgZmlsbD0id2hpdGUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJBcmlhbCI+8J+MvzwvdGV4dD48L3N2Zz4=", "sizes": "512x512", "type": "image/svg+xml" }]
-        };
-        const manifestBlob = new Blob([JSON.stringify(manifest)], {type: 'application/json'});
-        document.getElementById('manifest-link').setAttribute('href', URL.createObjectURL(manifestBlob));
-
-        if ('serviceWorker' in navigator) {
-            const swCode = `
-                self.addEventListener('install', (e) => { self.skipWaiting(); });
-                self.addEventListener('activate', (e) => { e.waitUntil(clients.claim()); });
-            `;
-            navigator.serviceWorker.register(URL.createObjectURL(new Blob([swCode], {type: 'application/javascript'}))).catch(()=>{});
-        }
-    }
-
-    function requestNotificationPermission() {
-        if (!("Notification" in window)) { alert("เบราว์เซอร์ไม่รองรับ"); return; }
-        Notification.requestPermission().then(permission => {
-            if (permission === "granted") {
-                document.getElementById('notify-btn').innerHTML = '<i class="fa-solid fa-bell"></i> เปิดใช้งานแล้ว';
-                document.getElementById('notify-btn').classList.replace('bg-gray-100', 'bg-brand');
-                document.getElementById('notify-btn').classList.replace('text-gray-700', 'text-white');
-                alert("เปิดใช้งานแล้ว! ระบบจะเตือนเวลา 20:00 น.");
-                setInterval(() => {
-                    const now = new Date();
-                    if (now.getHours() === 20 && now.getMinutes() === 0) {
-                        if (localStorage.getItem('lastNotifiedDate') !== formatDateKey(now)) {
-                            new Notification("Amaliyat Tracker 🌙", { body: "ถึงเวลาตรวจสอบอามาลก่อนนอนแล้วนะครับ!", icon: "https://cdn-icons-png.flaticon.com/512/3203/3203071.png" });
-                            localStorage.setItem('lastNotifiedDate', formatDateKey(now));
-                        }
-                    }
-                }, 60000);
-            }
-        });
-    }
-
-    window.onload = () => { initApp(); };
-</script>
-</body>
-</html>
+$('fullscreenBtn').onclick=async()=>{try{if(!document.fullscreenElement){await document.documentElement.requestFullscreen?.();$('fullscreenBtn').textContent='⤢';toast('เปิดโหมดเต็มหน้าจอแล้ว')}else{await document.exitFullscreen();$('fullscreenBtn').textContent='⛶'}}catch{toast('เบราว์เซอร์นี้ไม่รองรับโหมดเต็มหน้าจอ')}};document.addEventListener('fullscreenchange',()=>{$('fullscreenBtn').textContent=document.fullscreenElement?'⤢':'⛶'});document.addEventListener('pointerdown',e=>{if(e.target.closest('button,.check')&&e.target.id!=='dhikrTap'&&navigator.vibrate)navigator.vibrate(10)},{passive:true});
+function boot(){const saved=state.profile||{};$('name').value=saved.name||'';$('murabbi').value=saved.murabbi||'';renderToday();renderCalendar();renderStats();renderDhikr();$('dailyNote').value=(state.notes||{})[todayKey()]||'';loadPrayerTimes();}
+boot();
+</script></body></html>
