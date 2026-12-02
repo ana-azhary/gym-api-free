@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="th">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0f766e"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="description" content="ติดตามอามาล สร้างความสม่ำเสมอในทุกวัน"><title>Amaliyat Tracker — Offline HTML</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0f766e"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="description" content="ติดตามอามาล สร้างความสม่ำเสมอในทุกวัน"><title>Amaliyat Tracker — Compact Comfort Edition</title>
 
 
 <style>
@@ -44,6 +44,22 @@
 @keyframes badgePop{0%{transform:scale(.94)}70%{transform:scale(1.025)}100%{transform:scale(1)}}
 @media(min-width:760px){.main{max-width:1100px;margin:0 auto}.top{padding-left:max(24px,calc((100vw - 1100px)/2));padding-right:max(24px,calc((100vw - 1100px)/2))}}
 
+
+/* Calm, balanced bottom navigation and a dedicated reflection page */
+.bottom{grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;padding-left:5px;padding-right:5px}
+.bottom .nav{min-width:0;font-size:10px;gap:4px;white-space:nowrap}
+.bottom .nav .ico{font-size:19px}
+.bottom .nav.active{background:#eaf4f0;border-radius:13px}
+.guidance-intro{display:flex;align-items:center;gap:14px;padding:17px 18px;margin:4px 0 14px;background:linear-gradient(135deg,#eaf5f0,#f8f5eb);border:1px solid #e1eee8;border-radius:18px}
+.guidance-mark{width:44px;height:44px;flex:0 0 44px;border-radius:14px;display:grid;place-items:center;background:#fff;color:var(--green);font-size:27px;box-shadow:0 4px 14px #174d3a12}
+.guidance-intro b{font-size:14px;font-weight:650}
+.guidance-intro p,.guidance-note p{margin:4px 0 0;color:var(--muted);font-size:12px;line-height:1.7}
+.guidance-quote{padding:20px 17px;margin-bottom:14px}
+.guidance-note{display:flex;gap:12px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow)}
+.guidance-note>span{color:var(--gold);font-size:22px;line-height:1}
+.guidance-note b{font-size:13px}
+@media(max-width:380px){.bottom .nav{font-size:9px}.bottom .nav .ico{font-size:18px}.bottom{padding-left:2px;padding-right:2px}}
+
 </style>
 <style id="comfort-mobile-upgrade">
 /* Full-bleed layout by default: use the whole available screen */
@@ -62,27 +78,153 @@ body{padding:0 0 calc(88px + env(safe-area-inset-bottom));}
 .streak-track-wrap{margin-top:13px}.streak-track-title{font-size:12px;color:#ffffffc9;margin-bottom:7px}.streak-track{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px;max-width:440px}.streak-day{display:flex;align-items:center;justify-content:center;gap:5px;min-height:34px;border-radius:10px;background:#ffffff18;color:#ffffffc9;font-size:12px}.streak-day b{font-size:13px;font-weight:650}.streak-day.active{background:#d5f5e7;color:#12614f}.streak-day.today{outline:2px solid #f2d18d;outline-offset:1px}
 @media(min-width:700px){body{padding:0 0 88px}.app{min-height:100dvh;border-radius:0;overflow:visible;box-shadow:none}.bottom{bottom:0;border-radius:18px 18px 0 0}.top{border-radius:0 0 26px 26px}.main{max-width:1120px;margin:0 auto}.page.active{max-width:100%}.rings{grid-template-columns:repeat(2,minmax(180px,1fr))}.quote,.panel{max-width:100%}}
 @media(max-width:420px){.main{padding-left:13px;padding-right:13px}.habit label{font-size:16px}.top{padding-left:16px;padding-right:16px}.streak-track{gap:4px}.streak-day{font-size:11px}}
+
+/* UX refinement: dedicated Qiyam tab and calmer bottom navigation */
+.bottom{
+  grid-template-columns:repeat(7,minmax(0,1fr));
+  gap:3px;padding:8px 5px env(safe-area-inset-bottom);
+  height:calc(78px + env(safe-area-inset-bottom));
+  background:rgba(255,255,255,.97);
+  box-shadow:0 -8px 28px rgba(25,51,49,.06);
+}
+.bottom .nav{
+  min-width:0;border-radius:13px;gap:4px;
+  font-size:clamp(9px,2.45vw,11px);line-height:1.25;
+  padding:5px 1px;color:#81938d;white-space:normal;
+}
+.bottom .nav .ico{font-size:clamp(18px,4.8vw,22px)}
+.bottom .nav.active{background:#e8f4f0;color:var(--green-dark)}
+body{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+.main{padding-bottom:calc(30px + env(safe-area-inset-bottom))}
+.qiyam-panel{margin-top:2px}
+.qiyam-card{min-height:132px;padding:20px}
+.qiyam-week{gap:6px}
+.qiyam-night{min-height:62px;display:flex;flex-direction:column;justify-content:center;gap:4px}
+.guidance-quote{margin-top:4px}
+@media(min-width:700px){
+ .bottom{height:82px;max-width:100%;border-radius:18px 18px 0 0}
+ .bottom .nav{font-size:12px}.bottom .nav .ico{font-size:23px}
+}
+@media(max-width:360px){
+ .bottom{gap:1px;padding-left:2px;padding-right:2px}
+ .bottom .nav{font-size:8px}.bottom .nav .ico{font-size:17px}
+}
 </style>
+
+<style id="compact-comfort-size">
+/* Compact, thumb-friendly scale: retain full-width layout while reducing visual bulk */
+.top{
+  padding-top:calc(13px + env(safe-area-inset-top));
+  padding-bottom:14px;
+  border-radius:0 0 20px 20px;
+}
+.brand{font-size:12px}
+.streak{font-size:11px;padding:6px 9px}
+.topicon{font-size:13px;padding:6px 8px;border-radius:9px}
+.date{font-size:13px;margin-top:12px}
+.score{font-size:clamp(38px,9vw,46px)}
+.scoreline small,.scoremeta{font-size:12px}
+.scoremeta{line-height:1.4}
+.streak-track-wrap{margin-top:9px}
+.streak-track-title{font-size:10px;margin-bottom:5px}
+.streak-day{min-height:29px;font-size:10px;border-radius:8px}
+.streak-day b{font-size:11px}
+.badge{font-size:10px;padding:4px 8px;margin-top:5px}
+.main{padding:15px 13px calc(22px + env(safe-area-inset-bottom))}
+.sectiontitle{font-size:18px;margin:5px 2px 12px}
+.rings{padding:13px 8px;gap:7px;border-radius:16px;margin-bottom:11px}
+.ring{width:76px;height:76px}
+.ring:before{inset:6px}
+.ringtext{font-size:16px}
+.ringtext small,.ringlabel{font-size:10px}
+.panel,.insight,.profilecard,.quote{padding:14px;margin-bottom:11px;border-radius:15px}
+.panelhead{padding-bottom:8px;margin-bottom:7px}
+.panelhead h3{font-size:14px}
+.panelhead span{font-size:10px;padding:3px 6px}
+.habit{gap:10px;padding:10px 3px;min-height:46px}
+.check{width:24px;height:24px;border-radius:7px}
+.check:checked:after{font-size:16px;left:5px;top:0}
+.habit label{font-size:14px;line-height:1.55;padding:1px 0}
+.muted,.translation{font-size:12px;line-height:1.65}
+.arabic{font-size:clamp(24px,6vw,30px);line-height:1.75}
+.quote{min-height:0;padding:15px}
+.quote .muted,.quote .reflection{font-size:12px!important;line-height:1.7}
+.quote .source{font-size:10px}
+.btn{min-height:44px;font-size:14px;padding:10px 12px;border-radius:11px}
+.field{font-size:14px;min-height:44px;padding:10px 11px;border-radius:10px}
+.iconbtn,.secondary{font-size:14px;min-width:40px;min-height:40px;padding:7px 10px}
+.stat{padding:11px;border-radius:12px}
+.stat b{font-size:22px}
+.stat span{font-size:11px}
+.calday{font-size:12px;border-radius:8px}
+.calgrid{gap:4px}
+.guidance-intro{gap:10px;padding:12px 13px;margin:3px 0 11px;border-radius:14px}
+.guidance-mark{width:38px;height:38px;flex-basis:38px;font-size:23px;border-radius:11px}
+.guidance-intro b{font-size:13px}
+.guidance-intro p,.guidance-note p{font-size:11px;line-height:1.55}
+.qiyam-card{min-height:108px;padding:14px;border-radius:14px}
+.qiyam-date{font-size:14px}
+.qiyam-count b{font-size:24px}
+.qiyam-night{min-height:52px;padding:6px 2px;font-size:9px}
+.qiyam-night b{font-size:13px}
+.bottom{
+  height:calc(68px + env(safe-area-inset-bottom));
+  padding:6px 4px env(safe-area-inset-bottom);
+  border-radius:14px 14px 0 0;
+  gap:1px;
+}
+.bottom .nav{font-size:9px;gap:3px;padding:4px 0;border-radius:10px}
+.bottom .nav .ico{font-size:18px}
+body{padding-bottom:calc(78px + env(safe-area-inset-bottom))}
+.toast{bottom:82px;font-size:11px;padding:8px 13px}
+.modal{padding:14px}
+.modalbox{padding:18px;border-radius:16px}
+@media(min-width:700px){
+  .main{max-width:760px;padding-left:20px;padding-right:20px}
+  .top{padding-left:max(20px,calc((100vw - 760px)/2));padding-right:max(20px,calc((100vw - 760px)/2))}
+}
+@media(max-width:380px){
+  .main{padding-left:11px;padding-right:11px}
+  .bottom .nav{font-size:8px}
+  .bottom .nav .ico{font-size:17px}
+}
+</style>
+
 </head>
 <body><div class="app">
 <header class="top"><div class="topline"><div class="brand">☾ &nbsp; AMALIYAT TRACKER</div><div class="topactions"><div class="streak">🔥 <b id="streak">0</b> วันต่อเนื่อง</div><button class="topicon haptic" id="fullscreenBtn" aria-label="เต็มหน้าจอ" title="เต็มหน้าจอ">⛶</button></div></div><div class="date" id="todayDate"></div><div class="scoreline"><div class="score" id="score">0</div><small> / 60 คะแนน · สัปดาห์นี้</small></div><div class="scoremeta" id="scorePercent">0% ของเป้าหมายรายสัปดาห์</div><div class="streak-track-wrap"><div class="streak-track-title">ความต่อเนื่อง 7 วันล่าสุด</div><div class="streak-track" id="streakTrack" aria-label="ความต่อเนื่องเจ็ดวัน"></div></div><div class="badge" id="rank">ผู้เริ่มต้นแห่งความดี</div></header>
 <main class="main">
 <section class="page active" id="page-today"><div class="rings"><div class="ringbox"><div class="ring" id="ring-d" style="--ring:#0f766e;--pct:0%"><div class="ringtext" id="ring-d-t">0/8<small>รายวัน</small></div></div><div class="ringlabel">Daily</div></div><div class="ringbox"><div class="ring" id="ring-w" style="--ring:#528cbd;--pct:0%"><div class="ringtext" id="ring-w-t">0/4<small>รายสัปดาห์</small></div></div><div class="ringlabel">Weekly</div></div></div>
-<div class="quote"><div class="muted" style="margin-bottom:7px">🌿 อายะฮ์และหะดีษเพื่อขัดเกลาจิตใจประจำวัน</div><div class="arabic" id="dailyTextArabic"></div><div class="translation" id="dailyTextThai"></div><div class="source" id="dailyTextSource"></div><div class="reflection" id="dailyReflection"></div></div>
+
 <div class="panel"><div class="panelhead"><h3>☀️ เป้าหมายประจำวัน</h3><span>ข้อละ 1 คะแนน</span></div><div id="dailyList"></div></div>
 <div class="panel"><div class="panelhead"><h3>◷ เป้าหมายประจำสัปดาห์</h3><span>ทำให้สำเร็จในสัปดาห์นี้</span></div><div id="weeklyList"></div></div>
 </section>
-<section class="page" id="page-calendar"><h3 class="sectiontitle">ประวัติอามาล</h3><div class="panel"><div class="calendar-head"><button class="iconbtn" id="prevMonth">‹</button><b id="monthTitle"></b><button class="iconbtn" id="nextMonth">›</button></div><div class="calgrid" id="calendar"></div><div class="muted" style="text-align:center;margin-top:12px">เทา: ไม่มีข้อมูล · เขียวอ่อน: ทำบางส่วน · เขียวเข้ม: ครบทุกเป้าหมายรายวัน</div></div><div class="panel" id="historyPanel"><b style="font-size:13px">เลือกวันที่เพื่อดูรายละเอียด</b><div class="empty">แตะวันที่บนปฏิทิน</div></div></section>
-<section class="page" id="page-stats"><h3 class="sectiontitle">ภาพรวมพัฒนาการ</h3><div class="statsgrid"><div class="stat"><b id="statDays">0</b><span>วันที่มีการบันทึก</span></div><div class="stat"><b id="statTotal">0</b><span>คะแนนสะสม</span></div><div class="stat"><b id="statBest">0</b><span>วันต่อเนื่องปัจจุบัน</span></div><div class="stat"><b id="statRate">0%</b><span>ความสม่ำเสมอรายวัน</span></div></div><div class="panel" style="margin-top:13px"><b style="font-size:13px">ความคืบหน้าคะแนน</b><div class="weeksummary"><div class="stat"><b id="weekScoreStat">0/60</b><span>คะแนนสัปดาห์นี้</span></div><div class="stat"><b id="fourWeekScoreStat">0/240</b><span>คะแนนสะสม 4 สัปดาห์ล่าสุด</span></div></div><p class="muted">คะแนนคำนวณอัตโนมัติจากรายการที่ทำสำเร็จ โดยสัปดาห์เริ่มวันเสาร์</p></div><div class="panel"><b style="font-size:13px">ความสม่ำเสมอแต่ละอามาล</b><div id="habitStats"></div></div><div class="panel"><b style="font-size:13px">ส่งออกรายงาน PDF</b><p class="muted">เลือกแบบรายงานที่ต้องการ ระบบจะเปิดหน้าพิมพ์เพื่อบันทึกหรือส่งต่อเป็น PDF</p><div class="btnrow"><button class="btn" id="printDailyBtn">สร้าง PDF รายวัน</button><button class="btn light" id="printWeeklyBtn">สร้าง PDF รายสัปดาห์</button></div><p class="muted">สัปดาห์นับวันเสาร์เป็นวันแรก และวันศุกร์เป็นวันสุดท้าย</p></div></section>
-<section class="page" id="page-tools"><h3 class="sectiontitle">เครื่องมืออิบาดะฮ์</h3>
-<div class="panel qiyam-panel"><div class="panelhead"><h3>🌙 กิยามุลลัยล์ — قيام الليل</h3><span>บันทึกการยืนละหมาดยามค่ำ</span></div>
+<section class="page" id="page-qiyam"><h3 class="sectiontitle">กิยามุลลัยล์</h3><div class="guidance-intro"><div class="guidance-mark">☾</div><div><b>ฟื้นชีวิตหัวใจในยามค่ำคืน</b><p>บันทึกคืนที่ได้ลุกขึ้นละหมาด โดยไม่กดดันตัวเอง และค่อย ๆ สร้างความสม่ำเสมอ</p></div></div><div class="panel qiyam-panel"><div class="panelhead"><h3>🌙 กิยามุลลัยล์ — قيام الليل</h3><span>บันทึกการยืนละหมาดยามค่ำ</span></div>
 <p class="muted">ติดตามคืนที่ได้ลุกขึ้นละหมาดในช่วงกลางคืน ตั้งแต่หลังอิชาอ์จนถึงก่อนฟัจญ์ร บันทึกตามคืน ไม่ใช่ตามวันที่หลังเที่ยงคืน</p>
 <div class="qiyam-card"><div><div class="qiyam-label">คืนนี้</div><div class="qiyam-date" id="qiyamDate">—</div><div class="qiyam-count"><b id="qiyamTotal">0</b><span>คืนที่ทำกิยามทั้งหมด</span></div></div><div class="moon-art" aria-hidden="true">☾<span>✦</span></div></div>
 <label class="muted" for="qiyamRakaat">จำนวนร็อกอะฮ์ (ไม่บังคับ)</label><input class="field" id="qiyamRakaat" type="number" min="0" max="99" inputmode="numeric" placeholder="เช่น 2, 4, 8">
 <label class="qiyam-check"><input type="checkbox" id="qiyamWitr"> ได้ละหมาดวิตรฺด้วย</label>
 <button class="btn qiyam-toggle" id="qiyamToggle">บันทึกว่าคืนนี้ได้ทำกิยาม</button>
 <div class="qiyam-week-title">บันทึก 7 คืนล่าสุด</div><div class="qiyam-week" id="qiyamWeek"></div>
-<p class="muted">การบันทึกนี้เป็นเครื่องมือทบทวนตนเอง ไม่ใช่การจัดอันดับความศรัทธา และไม่ควรทำให้กดดันตัวเอง</p></div>
+<p class="muted">การบันทึกนี้เป็นเครื่องมือทบทวนตนเอง ไม่ใช่การจัดอันดับความศรัทธา และไม่ควรทำให้กดดันตัวเอง</p></div><div class="guidance-note"><span>✦</span><div><b>เตือนใจ</b><p>บันทึกนี้มีไว้เพื่อทบทวนตนเอง ไม่ใช่แข่งขันกับผู้อื่น ความสม่ำเสมอค่อย ๆ สร้างได้</p></div></div></section>
+<section class="page" id="page-guidance">
+<h3 class="sectiontitle">อายะฮ์และหะดีษประจำวัน</h3>
+<div class="guidance-intro">
+  <div class="guidance-mark">۞</div>
+  <div><b>แสงนำใจในแต่ละวัน</b><p>อ่านอย่างใคร่ครวญ แล้วเลือกหนึ่งสิ่งไปปฏิบัติในชีวิตจริง</p></div>
+</div>
+<div class="quote guidance-quote">
+  <div class="muted" style="margin-bottom:10px">🌿 ข้อเตือนใจเพื่อขัดเกลาจิตใจ</div>
+  <div class="arabic" id="dailyTextArabic"></div>
+  <div class="translation" id="dailyTextThai"></div>
+  <div class="source" id="dailyTextSource"></div>
+  <div class="reflection" id="dailyReflection"></div>
+</div>
+<div class="guidance-note"><span>✦</span><div><b>หยุดคิดสักครู่</b><p>ฉันจะนำข้อเตือนใจนี้ไปใช้กับคำพูด การกระทำ และความสัมพันธ์กับผู้อื่นอย่างไรในวันนี้?</p></div></div>
+</section>
+<section class="page" id="page-calendar"><h3 class="sectiontitle">ประวัติอามาล</h3><div class="panel"><div class="calendar-head"><button class="iconbtn" id="prevMonth">‹</button><b id="monthTitle"></b><button class="iconbtn" id="nextMonth">›</button></div><div class="calgrid" id="calendar"></div><div class="muted" style="text-align:center;margin-top:12px">เทา: ไม่มีข้อมูล · เขียวอ่อน: ทำบางส่วน · เขียวเข้ม: ครบทุกเป้าหมายรายวัน</div></div><div class="panel" id="historyPanel"><b style="font-size:13px">เลือกวันที่เพื่อดูรายละเอียด</b><div class="empty">แตะวันที่บนปฏิทิน</div></div></section>
+<section class="page" id="page-stats"><h3 class="sectiontitle">ภาพรวมพัฒนาการ</h3><div class="statsgrid"><div class="stat"><b id="statDays">0</b><span>วันที่มีการบันทึก</span></div><div class="stat"><b id="statTotal">0</b><span>คะแนนสะสม</span></div><div class="stat"><b id="statBest">0</b><span>วันต่อเนื่องปัจจุบัน</span></div><div class="stat"><b id="statRate">0%</b><span>ความสม่ำเสมอรายวัน</span></div></div><div class="panel" style="margin-top:13px"><b style="font-size:13px">ความคืบหน้าคะแนน</b><div class="weeksummary"><div class="stat"><b id="weekScoreStat">0/60</b><span>คะแนนสัปดาห์นี้</span></div><div class="stat"><b id="fourWeekScoreStat">0/240</b><span>คะแนนสะสม 4 สัปดาห์ล่าสุด</span></div></div><p class="muted">คะแนนคำนวณอัตโนมัติจากรายการที่ทำสำเร็จ โดยสัปดาห์เริ่มวันเสาร์</p></div><div class="panel"><b style="font-size:13px">ความสม่ำเสมอแต่ละอามาล</b><div id="habitStats"></div></div><div class="panel"><b style="font-size:13px">ส่งออกรายงาน PDF</b><p class="muted">เลือกแบบรายงานที่ต้องการ ระบบจะเปิดหน้าพิมพ์เพื่อบันทึกหรือส่งต่อเป็น PDF</p><div class="btnrow"><button class="btn" id="printDailyBtn">สร้าง PDF รายวัน</button><button class="btn light" id="printWeeklyBtn">สร้าง PDF รายสัปดาห์</button></div><p class="muted">สัปดาห์นับวันเสาร์เป็นวันแรก และวันศุกร์เป็นวันสุดท้าย</p></div></section>
+<section class="page" id="page-tools"><h3 class="sectiontitle">เครื่องมืออิบาดะฮ์</h3>
 <div class="panel"><div class="panelhead"><h3>🏅 ฉายาและความสำเร็จ</h3><span>ปลดล็อกตามความสม่ำเสมอ</span></div><div class="rank-current" id="rankCurrent">ผู้เริ่มต้นแห่งความดี</div><div class="achievement-grid" id="achievementGrid"></div><p class="muted">ฉายาเป็นกำลังใจในการรักษาความดี ไม่ใช่เครื่องวัดระดับศรัทธาหรือคุณค่าของบุคคล</p></div>
 <div class="panel"><div class="panelhead"><h3>📿 ลูกประคำดิจิทัล</h3><span>Dhikr Counter</span></div><label class="muted" for="dhikrPreset">เลือกซิกรฺ</label><select class="field" id="dhikrPreset"><option value="سُبْحَانَ اللَّهِ">سُبْحَانَ اللَّهِ · ซุบฮานัลลอฮ์</option><option value="الْحَمْدُ لِلَّهِ">الْحَمْدُ لِلَّهِ · อัลฮัมดุลิลลาฮ์</option><option value="اللَّهُ أَكْبَرُ">اللَّهُ أَكْبَرُ · อัลลอฮุอักบัร</option><option value="أَسْتَغْفِرُ اللَّهَ">أَسْتَغْفِرُ اللَّهَ · อัสตัฆฟิรุลลอฮ์</option><option value="لَا إِلَهَ إِلَّا اللَّهُ">لَا إِلَهَ إِلَّا اللَّهُ · ลาอิลาฮะอิลลัลลอฮ์</option></select><div style="text-align:center;padding:12px"><div class="arabic" id="dhikrText">سُبْحَانَ اللَّهِ</div><div id="dhikrCount" style="font-size:54px;font-weight:650;color:var(--green);line-height:1.3">0</div><div class="muted">จำนวนครั้ง</div></div><div class="btnrow"><button class="btn" id="dhikrTap" style="font-size:16px;padding:17px">＋ นับ 1 ครั้ง</button><button class="btn light" id="dhikrReset" style="max-width:105px">รีเซ็ต</button></div><p class="muted">ตัวนับจะบันทึกจำนวนแยกตามซิกรฺไว้ในอุปกรณ์นี้</p></div>
 <div class="panel"><div class="panelhead"><h3>🕌 เวลาละหมาดในอียิปต์</h3><span id="prayerDate">วันนี้</span></div><label class="muted" for="prayerCity">เลือกเมือง</label><select class="field" id="prayerCity"><option value="Cairo">القاهرة · ไคโร</option><option value="Giza">الجيزة · กีซา</option><option value="Alexandria">الإسكندرية · อเล็กซานเดรีย</option><option value="Mansoura">المنصورة · มันศูเราะฮ์</option><option value="Tanta">طنطا · ตันฏอ</option><option value="Port Said">بورسعيد · พอร์ตซาอิด</option><option value="Suez">السويس · สุเอซ</option><option value="Aswan">أسوان · อัสวาน</option></select><div id="prayerTimes" class="statsgrid"><div class="empty" style="grid-column:1/-1">กดโหลดเวลาละหมาดเพื่อดึงเวลาของวันนี้</div></div><button class="btn light" id="loadPrayer">โหลดเวลาละหมาด</button><p class="muted">ใช้ข้อมูลจาก AlAdhan โดยเลือกวิธีคำนวณ Egyptian General Authority of Survey (Method 5) ต้องเชื่อมต่ออินเทอร์เน็ต เวลาจริงอาจต่างกันตามประกาศของมัสยิดในพื้นที่</p></div>
@@ -92,7 +234,15 @@ body{padding:0 0 calc(88px + env(safe-area-inset-bottom));}
 <div class="panel"><b style="font-size:13px">💾 การจัดเก็บข้อมูล</b><p class="muted">เวอร์ชันนี้บันทึกข้อมูลไว้ในเบราว์เซอร์ของอุปกรณ์โดยอัตโนมัติ ไม่ต้องสมัครสมาชิกหรือเชื่อมต่ออินเทอร์เน็ต ข้อมูลจะไม่ซิงก์ไปยังอุปกรณ์อื่น</p><div class="status" id="syncStatus">● โหมดใช้งานในเครื่อง · บันทึกอัตโนมัติ</div><p class="muted">แนะนำให้ส่งออกไฟล์สำรองเป็นประจำ เพื่อป้องกันข้อมูลสูญหายเมื่อเปลี่ยนอุปกรณ์หรือล้างข้อมูลเบราว์เซอร์</p></div>
 <div class="panel"><b style="font-size:13px">สำรองข้อมูลด้วยไฟล์</b><p class="muted">ดาวน์โหลดไฟล์ JSON เก็บไว้ หรือกู้คืนข้อมูลจากไฟล์สำรอง</p><div class="btnrow"><button class="btn light" id="exportData">ส่งออกข้อมูล</button><button class="btn light" id="importData">นำเข้าข้อมูล</button></div><input type="file" id="importFile" accept="application/json" hidden></div>
 <div class="panel"><b style="font-size:13px">เริ่มรอบใหม่</b><p class="muted">การเริ่มรอบใหม่จะเก็บไฟล์สำรองไว้ให้ดาวน์โหลดก่อนล้างข้อมูลในเครื่อง</p><button class="btn" style="background:#9b6158" id="newCycle">เริ่มรอบใหม่</button></div><p class="muted" style="text-align:center">Amaliyat Tracker · HTML Offline Edition · ความสม่ำเสมอสำคัญกว่าความสมบูรณ์แบบ</p></section>
-</main><nav class="bottom"><button class="nav active" data-page="today"><span class="ico">⌂</span>วันนี้</button><button class="nav" data-page="calendar"><span class="ico">▦</span>ปฏิทิน</button><button class="nav" data-page="stats"><span class="ico">⌁</span>สถิติ</button><button class="nav" data-page="tools"><span class="ico">📿</span>เครื่องมือ</button><button class="nav" data-page="profile"><span class="ico">◉</span>โปรไฟล์</button></nav></div><div class="toast" id="toast"></div>
+</main><nav class="bottom" aria-label="เมนูหลัก">
+<button class="nav active" data-page="today"><span class="ico">⌂</span><span>วันนี้</span></button>
+<button class="nav" data-page="calendar"><span class="ico">▦</span><span>ปฏิทิน</span></button>
+<button class="nav" data-page="stats"><span class="ico">⌁</span><span>สถิติ</span></button>
+<button class="nav" data-page="qiyam"><span class="ico">☾</span><span>กิยาม</span></button>
+<button class="nav" data-page="guidance"><span class="ico">۞</span><span>อายะฮ์/หะดีษ</span></button>
+<button class="nav" data-page="tools"><span class="ico">📿</span><span>เครื่องมือ</span></button>
+<button class="nav" data-page="profile"><span class="ico">◉</span><span>ตั้งค่า</span></button>
+</nav></div><div class="toast" id="toast"></div>
 <script>
 const DAILY=['ทบทวนเจตนา (เหนียต) ก่อนเริ่มอ่านหรือทำกิจวัตร','อัซการเช้า–เย็นอย่างสม่ำเสมอ','ละหมาดฟัรฎูตรงเวลาและละหมาดวิตร','ศอดาเกาะฮ์ตามกำลัง','อ่านอัลกุรอานอย่างน้อยวันละ 2 หน้า','ดุอาให้ตัวเองและพี่น้อง','ละเว้นจากมะอ์ศิยะฮ์และทบทวนตนก่อนนอน','ปลุกหรือเตือนเพื่อนเมื่อถึงเวลาทำความดี'];
 const WEEKLY=['ละหมาดตะฮัจญุด','อ่านซูเราะฮ์อัลกะฮ์ฟีในวันศุกร์','ออกกำลังกายอย่างจริงจัง 30 นาที','เอียะติกาฟหรือใช้เวลาในมัสยิด 1 ชั่วโมง'];
@@ -162,7 +312,7 @@ function renderAchievements(){
 
 function renderToday(){const c=current(),dc=c.d.filter(Boolean).length,wc=c.w.filter(Boolean).length,ws=weeklyScore();$('score').textContent=ws;$('scorePercent').textContent=Math.round(ws/60*100)+'% ของเป้าหมายรายสัปดาห์ · วันนี้ '+dc+'/8 · เป้าหมายสัปดาห์ '+wc+'/4';$('streak').textContent=streak();renderStreakTrack();$('rank').textContent=earnedTitle();renderQiyam();renderAchievements();ring('ring-d','ring-d-t',dc,8);ring('ring-w','ring-w-t',wc,4);$('dailyList').innerHTML=listHTML(DAILY,c.d,'d');$('weeklyList').innerHTML=listHTML(WEEKLY,c.w,'w');$('todayDate').textContent=new Intl.DateTimeFormat('th-TH',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date());renderDailyReminder()}
 document.addEventListener('change',e=>{if(!e.target.matches('.check'))return;const {type,index}=e.target.dataset,c=current(),target=type==='d'?c.d:c.w;target[Number(index)]=e.target.checked;save();renderToday();if(e.target.checked&&((type==='d'&&c.d.every(Boolean))||(type==='w'&&c.w.every(Boolean))))toast('ما شاء الله! ทำเป้าหมายหมวดนี้ครบแล้ว');else toast(e.target.checked?'บันทึกความดีแล้ว':'อัปเดตบันทึกแล้ว');});
-function switchPage(p){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===`page-${p}`));document.querySelectorAll('.nav').forEach(x=>x.classList.toggle('active',x.dataset.page===p));if(p==='calendar')renderCalendar();if(p==='stats')renderStats()}
+function switchPage(p){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===`page-${p}`));document.querySelectorAll('.nav').forEach(x=>x.classList.toggle('active',x.dataset.page===p));if(p==='calendar')renderCalendar();if(p==='stats')renderStats();if(p==='qiyam'){renderQiyam();renderAchievements()}}
 document.querySelectorAll('.nav').forEach(b=>b.addEventListener('click',()=>switchPage(b.dataset.page)));
 function renderCalendar(){const y=month.getFullYear(),m=month.getMonth(),names=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];$('monthTitle').textContent=`${names[m]} ${y+543}`;const first=new Date(y,m,1).getDay(),days=new Date(y,m+1,0).getDate();let html=['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'].map(x=>`<div class="weekday">${x}</div>`).join('');for(let i=0;i<first;i++)html+='<div></div>';for(let d=1;d<=days;d++){const k=keyOf(new Date(y,m,d)),a=state.days[k],n=a?.filter(Boolean).length||0,cl=n===8?'full':n>0?'partial':'',today=k===todayKey()?'today':'';html+=`<button class="calday ${cl} ${today}" data-date="${k}">${d}</button>`}$('calendar').innerHTML=html;document.querySelectorAll('.calday').forEach(b=>b.onclick=()=>showHistory(b.dataset.date));}
 function showHistory(k){selectedDate=k;const d=state.days[k];$('historyPanel').innerHTML=`<b style="font-size:13px">${new Date(k+'T12:00:00').toLocaleDateString('th-TH',{dateStyle:'full'})}</b>`+(d?`<p class="muted">สำเร็จ ${d.filter(Boolean).length}/8 รายการ</p>`: '<div class="empty">ไม่มีข้อมูลในวันนี้</div>')+(d?DAILY.map((h,i)=>`<div class="habit ${d[i]?'done':''}"><span>${d[i]?'✓':'○'}</span><label>${esc(h)}</label></div>`).join(''):'');}
